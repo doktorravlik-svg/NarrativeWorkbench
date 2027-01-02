@@ -555,6 +555,8 @@ export function createNavigator(deps) {
   }
 
   async function openMoveMenu(objectType, objectUid) {
+    const branchSnapshot = state.branch;
+    const navigationEpoch = state.navigationEpoch;
     const dlg = $("moveNodeDialog");
     if (!dlg || typeof dlg.showModal !== "function") { notify(mt("navigator.move.unavailable", "Move menu unavailable"), true); return; }
     const src = moveLoc(objectType, objectUid);
@@ -596,6 +598,10 @@ export function createNavigator(deps) {
       ev.preventDefault();
       form.removeEventListener("submit", onSubmit);
       dlg.close("ok");
+      if (!branchSnapshot || state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch || !moveLoc(objectType, objectUid)) {
+        notify(mt("navigator.move.stale", "The branch or item changed. Reopen the Move dialog."), true);
+        return;
+      }
       await requestMove(objectType, objectUid, parentSelect.value, Number(posSelect.value) || 0);
     };
     const onCancel = () => { form.removeEventListener("submit", onSubmit); };
@@ -666,6 +672,7 @@ export function createNavigator(deps) {
   async function addHierarchy(type, parent) {
     try {
       if (!state.branch) throw new Error(window.NF_I18N?.t("navigator.selectBranchFirst") || "Select a branch first");
+      const branchSnapshot = state.branch;
       const nodeTypeKey = "navigator.nodeTypes." + type;
       const nodeTypeLabel = window.NF_I18N?.t(nodeTypeKey);
       const typeLabel = nodeTypeLabel && nodeTypeLabel !== nodeTypeKey ? nodeTypeLabel : type;
@@ -674,9 +681,9 @@ export function createNavigator(deps) {
         message: (window.NF_I18N?.t("navigator.nameFor") || "Name for") + " " + typeLabel + ":",
         label: window.NF_I18N?.t("navigator.nodeName"),
       });
-      if (!title || !title.trim()) return;
-      await api("/api/hierarchy", { branch_uid: state.branch, object_type: type, parent_uid: parent || null, title: title.trim() });
-      await loadHierarchy();
+      if (!title || !title.trim() || state.branch !== branchSnapshot) return;
+      await api("/api/hierarchy", { branch_uid: branchSnapshot, object_type: type, parent_uid: parent || null, title: title.trim() });
+      if (state.branch === branchSnapshot) await loadHierarchy();
       const createdTypeKey = "navigator.nodeTypes." + type;
       const createdType = window.NF_I18N?.t(createdTypeKey);
       const createdLabel = createdType && createdType !== createdTypeKey ? createdType : type;
@@ -1157,6 +1164,8 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
   async function requestMove(objectType, objectUid, newParentUid, newIndex) {
     if (moveInFlight) return false;
     if (!state.branch) { notify(mt("navigator.selectBranchFirst", "Select a branch first"), true); return false; }
+    const branchSnapshot = state.branch;
+    const navigationEpoch = state.navigationEpoch;
     const src = moveLoc(objectType, objectUid);
     if (!src) return false;
     newIndex = Math.max(0, Math.min(Number(newIndex) || 0, objectType === "scene" || objectType === "chapter" ? moveSiblings(objectType, newParentUid).length : 0));
@@ -1169,21 +1178,21 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
       message: mt("navigator.move.confirmMessage", "Move “{title}” to position {position} in “{parent}”?", { title: src.title, position: newIndex + 1, parent: moveNodeTitle(moveParentType(objectType), newParentUid) }),
       confirmText: mt("navigator.move.confirm", "Move"),
     });
-    if (!ok) return false;
+    if (!ok || state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch || !moveLoc(objectType, objectUid)) return false;
     const reasonRaw = await askText({
       title: mt("navigator.move.reasonTitle", "Audit reason"),
       label: mt("navigator.move.reasonLabel", "Reason (required)"),
       message: mt("navigator.move.reasonLabel", "Reason (required)"),
       confirmText: mt("navigator.move.confirm", "Move"),
     });
-    if (reasonRaw == null) return false;
+    if (reasonRaw == null || state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch || !moveLoc(objectType, objectUid)) return false;
     const reason = String(reasonRaw).trim();
     if (!reason) { notify(mt("navigator.move.reasonRequired", "An audit reason is required."), true); return false; }
     moveInFlight = true;
     try {
       const expected = await moveExpectedVersion();
       const res = await api("/api/writing/save", {
-        branch_uid: state.branch, target_type: objectType, target_uid: objectUid,
+        branch_uid: branchSnapshot, target_type: objectType, target_uid: objectUid,
         expected_version: expected, action: "move",
         new_parent_uid: newParentUid, new_index: newIndex, reason,
       });
