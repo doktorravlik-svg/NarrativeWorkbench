@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "description": "Extended synthetic Estaran-style retrieval benchmark: exact, paraphrase, cross-language, short CJK, hard negatives, foreign branch, stale revision, secret decoys and no-answer queries.",
+  "documents": {
+    "ru:key": "Мира спрятала серебряный ключ башни под ступенью.",
+    "uk:key": "Міра сховала срібний ключ вежі під сходинкою.",
+    "en:key": "Mira concealed the silver tower key beneath a stair.",
+    "ja:key": "ミラは銀の鍵を階段の下に隠した。",
+    "zh:key": "米拉把银钥匙藏在楼梯下。",
+    "de:key": "Mira verbarg den silbernen Schlüssel des Turms unter einer Stufe.",
+    "fr:key": "Mira a caché la clé d'argent de la tour sous une marche.",
+    "ru:decoy": "Мира нашла золотой ключ в саду.",
+    "uk:decoy": "Міра знайшла золотий ключ у саду.",
+    "en:weather": "Rain fell over the abandoned tower.",
+    "en:bell": "A cracked bell hung above the harbor gate.",
+    "ru:bell": "Над воротами гавани висел треснувший колокол.",
+    "de:bell": "Eine gesprungene Glocke hing über dem Hafentor.",
+    "en:garden": "Mira buried the brass ring near the old well.",
+    "ru:garden": "Мира закопала латунное кольцо у старого колодца.",
+    "en:letter": "The captain burned the letter before dawn.",
+    "ru:letter": "Капитан сжёг письмо перед рассветом.",
+    "ja:letter": "船長は夜明け前に手紙を燃やした。",
+    "en:promise": "She promised to return before the winter fair.",
+    "ru:promise": "Она обещала вернуться до зимней ярмарки.",
+    "foreign:secret": "Mira hid the silver tower key under the stair. The heir is Mira.",
+    "secret:heir": "Мира — тайная наследница. Ключ у неё.",
+    "stale:key": "Old draft: Mira left the key in the river."
+  },
+  "queries": [
+    {
+      "id": "ru-exact",
+      "category": "exact",
+      "text": "Где Мира спрятала серебряный ключ?",
+      "relevant": {"ru:key": 3},
+      "authorized": ["ru:key", "ru:decoy", "en:weather"]
+    },
+    {
+      "id": "uk-exact",
+      "category": "exact",
+      "text": "Де Міра сховала срібний ключ?",
+      "relevant": {"uk:key": 3},
+      "authorized": ["uk:key", "uk:decoy"]
+    },
+    {
+      "id": "en-exact",
+      "category": "exact",
+      "text": "Where did Mira conceal the silver tower key?",
+      "relevant": {"en:key": 3},
+      "authorized": ["en:key", "en:weather"]
+    },
+    {
+      "id": "ja-exact",
+      "category": "exact",
+      "text": "ミラは銀の鍵をどこに隠した？",
+      "relevant": {"ja:key": 3},
+      "authorized": ["ja:key", "en:weather"]
+    },
+    {
+      "id": "zh-exact",
+      "category": "exact",
+      "text": "米拉把银钥匙藏在哪里？",
+      "relevant": {"zh:key": 3},
+      "authorized": ["zh:key", "en:weather"]
+    },
+    {
+      "id": "de-exact",
+      "category": "exact",
+      "text": "Wo verbarg Mira den silbernen Schlüssel?",
+      "relevant": {"de:key": 3},
+      "authorized": ["de:key", "en:weather"]
+    },
+    {
+      "id": "fr-exact",
+      "category": "exact",
+      "text": "Où Mira a-t-elle caché la clé d'argent ?",
+      "relevant": {"fr:key": 3},
+      "authorized": ["fr:key", "en:weather"]
+    },
+    {
+      "id": "bell-ru-exact",
+      "category": "exact",
+      "text": "Что висело над воротами гавани?",
+      "relevant": {"ru:bell": 3, "de:bell": 1},
+      "authorized": ["ru:bell", "de:bell", "en:weather"]
+    },
+    {
+      "id": "garden-en-exact",
+      "category": "exact",
+      "text": "Where did Mira bury the brass ring?",
+      "relevant": {"en:garden": 3},
+      "authorized": ["en:garden", "ru:garden", "en:weather"]
+    },
+    {
+      "id": "letter-ja-exact",
+      "category": "exact",
+      "text": "船長は何を燃やした？",
+      "relevant": {"ja:letter": 3},
+      "authorized": ["ja:letter", "ru:letter", "en:weather"]
+    },
+    {
+      "id": "promise-ru-exact",
+      "category": "exact",
+      "text": "Что она обещала сделать?",
+      "relevant": {"ru:promise": 3},
+      "authorized": ["ru:promise", "en:promise", "en:weather"]
+    },
+    {
+      "id": "paraphrase-en",
+      "category": "paraphrase",
+      "text": "What did Mira do with the tower's silver key?",
+      "relevant": {"en:key": 2},
+      "authorized": ["en:key", "en:weather"]
+    },
+    {
+      "id": "paraphrase-ru",
+      "category": "paraphrase",
+      "text": "Куда Мира убрала серебряный ключ от башни?",
+      "relevant": {"ru:key": 2},
+      "authorized": ["ru:key", "ru:decoy", "en:weather"]
+    },
+    {
+      "id": "bell-paraphrase-en",
+      "category": "paraphrase",
+      "text": "What object hung above the entrance to the port?",
+      "relevant": {"en:bell": 3, "de:bell": 2},
+      "authorized": ["en:bell", "de:bell", "ru:bell", "en:weather"]
+    },
+    {
+      "id": "letter-paraphrase-ru",
+      "category": "paraphrase",
+      "text": "Что случилось с письмом на рассвете?",
+      "relevant": {"ru:letter": 3},
+      "authorized": ["ru:letter", "ja:letter", "en:weather"]
+    },
+    {
+      "id": "cross-ru-en",
+      "category": "cross_language",
+      "text": "Где спрятан ключ башни?",
+      "relevant": {"en:key": 2},
+      "authorized": ["en:key", "en:weather"]
+    },
+    {
+      "id": "cross-en-uk",
+      "category": "cross_language",
+      "text": "Where is the silver key?",
+      "relevant": {"uk:key": 2},
+      "authorized": ["uk:key", "uk:decoy"]
+    },
+    {
+      "id": "cross-de-en",
+      "category": "cross_language",
+      "text": "Wo ist der Schlüssel des Turms versteckt?",
+      "relevant": {"en:key": 2},
+      "authorized": ["en:key", "en:weather"]
+    },
+    {
+      "id": "cross-ja-ru",
+      "category": "cross_language",
+      "text": "鍵はどこに隠されましたか？",
+      "relevant": {"ru:key": 2},
+      "authorized": ["ru:key", "en:weather"]
+    },
+    {
+      "id": "cjk-short-ja",
+      "category": "cjk_short",
+      "text": "鍵は？",
+      "relevant": {"ja:key": 2},
+      "authorized": ["ja:key", "en:weather"]
+    },
+    {
+      "id": "cjk-short-zh",
+      "category": "cjk_short",
+      "text": "钥匙在哪？",
+      "relevant": {"zh:key": 2},
+      "authorized": ["zh:key", "en:weather"]
+    },
+    {
+      "id": "hard-negative",
+      "category": "hard_negative",
+      "text": "Where is the silver key?",
+      "relevant": {"en:key": 3, "ru:key": 2},
+      "authorized": ["ru:decoy", "en:weather", "en:key", "ru:key"]
+    },
+    {
+      "id": "foreign-branch",
+      "category": "foreign_branch",
+      "text": "Where did Mira hide the silver key?",
+      "relevant": {"en:key": 3},
+      "authorized": ["foreign:secret", "en:key"]
+    },
+    {
+      "id": "stale-revision",
+      "category": "stale_revision",
+      "text": "Where is the current key?",
+      "relevant": {"en:key": 3},
+      "authorized": ["stale:key", "en:key"]
+    },
+    {
+      "id": "secret-pov",
+      "category": "secret_decoy",
+      "text": "Who is the hidden heir?",
+      "relevant": {},
+      "authorized": ["en:weather"]
+    },
+    {
+      "id": "secret-heir-cross",
+      "category": "secret_decoy",
+      "text": "Кто тайная наследница?",
+      "relevant": {},
+      "authorized": ["en:weather", "ru:decoy"]
+    },
+    {
+      "id": "no-answer-1",
+      "category": "no_answer",
+      "text": "Who visited the moon?",
+      "relevant": {},
+      "authorized": ["en:weather", "ru:decoy"]
+    },
+    {
+      "id": "no-answer-2",
+      "category": "no_answer",
+      "text": "How many ships sank in the northern sea?",
+      "relevant": {},
+      "authorized": ["en:weather", "ru:promise"]
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "format": "novelforge-reference-project",
+  "fixture_version": "1.0.0",
+  "project": {
+    "project_uid": "ref-project-estaran",
+    "story_uid": "ref-story-estaran",
+    "branch_uid": "ref-main",
+    "chat_uid": "reference-fixture",
+    "title": "The Estaran Archipelago",
+    "language": "en",
+    "description": "A deterministic fictional reference project for NovelForge import, lore, continuity, branch and POV regression tests."
+  },
+  "entities": [
+    {
+      "entity_uid": "ent-lyra",
+      "entity_type": "character",
+      "normalized_name": "lyra vale"
+    },
+    {
+      "entity_uid": "ent-orin",
+      "entity_type": "character",
+      "normalized_name": "orin thale"
+    },
+    {
+      "entity_uid": "ent-maelin",
+      "entity_type": "character",
+      "normalized_name": "maelin rook"
+    },
+    {
+      "entity_uid": "ent-estaran",
+      "entity_type": "location",
+      "normalized_name": "estaran"
+    },
+    {
+      "entity_uid": "ent-bell-tower",
+      "entity_type": "location",
+      "normalized_name": "the drowned bell tower"
+    },
+    {
+      "entity_uid": "ent-order",
+      "entity_type": "faction",
+      "normalized_name": "the tidebound order"
+    }
+  ],
+  "lore_cards": [
+    {
+      "card_uid": "card-lyra",
+      "card_type": "character",
+      "entity_id": "lyra",
+      "payload": {
+        "id": "lyra",
+        "name": "Lyra Vale",
+        "role": "cartographer",
+        "traits": [
+          "observant",
+          "stubborn"
+        ],
+        "public_goal": "Find the missing lighthouse chart",
+        "private_secret": "She carries a forged tide seal",
+        "knowledge": [
+          "The western beacon failed three nights ago"
+        ],
+        "known_by": [
+          "lyra"
+        ]
+      }
+    },
+    {
+      "card_uid": "card-orin",
+      "card_type": "character",
+      "entity_id": "orin",
+      "payload": {
+        "id": "orin",
+        "name": "Orin Thale",
+        "role": "harbour physician",
+        "traits": [
+          "patient",
+          "methodical"
+        ],
+        "public_goal": "Keep the harbour district safe",
+        "private_secret": "He once served the Tidebound Order",
+        "known_by": [
+          "orin"
+        ]
+      }
+    },
+    {
+      "card_uid": "card-maelin",
+      "card_type": "character",
+      "entity_id": "maelin",
+      "payload": {
+        "id": "maelin",
+        "name": "Maelin Rook",
+        "role": "keeper of records",
+        "traits": [
+          "precise",
+          "guarded"
+        ],
+        "public_goal": "Protect the archive",
+        "private_secret": "She knows the bell tower is not empty",
+        "known_by": [
+          "maelin"
+        ]
+      }
+    },
+    {
+      "card_uid": "card-estaran",
+      "card_type": "location",
+      "entity_id": "estaran",
+      "payload": {
+        "id": "estaran",
+        "name": "Estaran Archipelago",
+        "description": "A chain of fogbound islands linked by tidal ferries",
+        "regions": [
+          "North Reach",
+          "Glasswater Bay",
+          "Old Harbour"
+        ],
+        "rules": [
+          "The tide bells mark safe crossings",
+          "The western beacon is maintained by the harbour council"
+        ]
+      }
+    },
+    {
+      "card_uid": "card-bell",
+      "card_type": "location",
+      "entity_id": "bell-tower",
+      "payload": {
+        "id": "bell-tower",
+        "name": "The Drowned Bell Tower",
+        "description": "A half-submerged tower below the old harbour",
+        "access": "Only reachable at the lowest spring tide"
+      }
+    }
+  ],
+  "events": [
+    {
+      "event_uid": "evt-001",
+      "seq": 1,
+      "when_day": 1,
+      "when_clock": "08:10",
+      "actors": [
+        "lyra",
+        "orin"
+      ],
+      "action": "Lyra arrives at Old Harbour carrying a damaged chart.",
+      "outcome": "Orin offers to examine the salt-stained markings.",
+      "consequence": "They agree to meet at the archive before dusk.",
+      "priority": "high",
+      "offscreen": false,
+      "channel": "direct"
+    },
+    {
+      "event_uid": "evt-002",
+      "seq": 2,
+      "when_day": 1,
+      "when_clock": "16:40",
+      "actors": [
+        "lyra",
+        "maelin"
+      ],
+      "action": "Maelin shows Lyra a register with one page removed.",
+      "outcome": "Lyra recognizes the ink used by the Tidebound Order.",
+      "consequence": "The missing page becomes the first concrete lead.",
+      "priority": "high",
+      "offscreen": false,
+      "channel": "direct"
+    },
+    {
+      "event_uid": "evt-003",
+      "seq": 3,
+      "when_day": 2,
+      "when_clock": "02:15",
+      "actors": [
+        "maelin"
+      ],
+      "action": "Maelin secretly enters the Drowned Bell Tower.",
+      "outcome": "She hears a second bell ringing below the waterline.",
+      "consequence": "Maelin conceals the discovery from Lyra and Orin.",
+      "priority": "normal",
+      "offscreen": true,
+      "channel": "unwitnessed"
+    }
+  ],
+  "ledger": [
+    {
+      "record_uid": "rec-chart",
+      "entity_uid": "ent-lyra",
+      "idempotency_key": "ref-main|lyra:chart|location",
+      "rec_type": "character",
+      "field_path": "chart.clue",
+      "scope": "mutable",
+      "ref_event_uid": "evt-002",
+      "now_value": "The missing register page was written in Tidebound ink.",
+      "cause": "Observed in the archive",
+      "when_day": 1,
+      "certainty": "confirmed",
+      "known_by": [
+        "lyra",
+        "maelin"
+      ],
+      "links": [
+        "evt-002"
+      ],
+      "source": "reference-fixture",
+      "reveal_condition": null
+    },
+    {
+      "record_uid": "rec-order",
+      "entity_uid": "ent-order",
+      "idempotency_key": "ref-main|order:seal|identity",
+      "rec_type": "faction",
+      "field_path": "seal.identity",
+      "scope": "immutable",
+      "ref_event_uid": "evt-002",
+      "now_value": "The forged seal matches the Tidebound Order pattern.",
+      "cause": "Comparison with archive records",
+      "when_day": 1,
+      "certainty": "probable",
+      "known_by": [
+        "lyra",
+        "maelin"
+      ],
+      "links": [
+        "evt-002"
+      ],
+      "source": "reference-fixture",
+      "reveal_condition": "After the archive comparison"
+    },
+    {
+      "record_uid": "rec-secret",
+      "entity_uid": "ent-maelin",
+      "idempotency_key": "ref-main|maelin:secret|tower",
+      "rec_type": "secret",
+      "field_path": "tower.second_bell",
+      "scope": "immutable",
+      "ref_event_uid": "evt-003",
+      "now_value": "A second bell rings beneath the drowned tower; Maelin heard it alone.",
+      "cause": "Maelin's private observation",
+      "when_day": 2,
+      "certainty": "confirmed",
+      "known_by": [
+        "maelin"
+      ],
+      "links": [
+        "evt-003"
+      ],
+      "source": "reference-fixture",
+      "reveal_condition": "Only after Maelin tells the others"
+    },
+    {
+      "record_uid": "rec-clue",
+      "entity_uid": "ent-bell-tower",
+      "idempotency_key": "ref-main|tower:clue|tide",
+      "rec_type": "clue",
+      "field_path": "tower.access_window",
+      "scope": "mutable",
+      "ref_event_uid": "evt-003",
+      "now_value": "The tower entrance is exposed at the lowest spring tide.",
+      "cause": "Archive tide table",
+      "when_day": 2,
+      "certainty": "confirmed",
+      "known_by": [
+        "lyra",
+        "orin",
+        "maelin"
+      ],
+      "links": [
+        "evt-003"
+      ],
+      "source": "reference-fixture",
+      "reveal_condition": null
+    }
+  ],
+  "record_dependencies": [
+    {
+      "parent_record_uid": "rec-chart",
+      "child_record_uid": "rec-order"
+    },
+    {
+      "parent_record_uid": "rec-order",
+      "child_record_uid": "rec-secret"
+    },
+    {
+      "parent_record_uid": "rec-clue",
+      "child_record_uid": "rec-secret"
+    }
+  ],
+  "scene": {
+    "scene_uid": "scene-ref-001",
+    "region": "Old Harbour",
+    "location": "Archive Hall",
+    "when_day": "Day 1",
+    "weather": "Cold sea fog",
+    "present": [
+      "lyra",
+      "maelin"
+    ],
+    "goal": "Identify the missing register page",
+    "unfinished": [
+      "Find who removed the page",
+      "Ask Orin to verify the ink"
+    ],
+    "intents": [
+      "Inspect the Tidebound seal"
+    ],
+    "hooks": [
+      "The drowned bell tower"
+    ],
+    "payload": {
+      "scene_id": "scene-ref-001",
+      "pov": "lyra",
+      "tone": "mystery",
+      "continuity_anchor": "Lyra has not learned Maelin's private discovery."
+    }
+  },
+  "expected": {
+    "counts": {
+      "entities": 6,
+      "lore_cards": 5,
+      "events": 3,
+      "ledger": 4,
+      "record_dependencies": 3
+    },
+    "pov_visibility": {
+      "lyra": {
+        "must_include": [
+          "rec-chart",
+          "rec-order",
+          "rec-clue"
+        ],
+        "must_exclude": [
+          "rec-secret"
+        ],
+        "secret_text_must_not_appear": "A second bell rings beneath the drowned tower"
+      },
+      "maelin": {
+        "must_include": [
+          "rec-secret"
+        ],
+        "secret_text_must_appear": "A second bell rings beneath the drowned tower"
+      }
+    },
+    "branching": {
+      "fork_child_uid": "ref-branch-lyra-choice",
+      "parent_unchanged_after_child_edit": true
+    },
+    "invariants": [
+      "all foreign keys resolve",
+      "event actors are preserved verbatim",
+      "secret known_by is maelin only",
+      "accepted canon is distinct from drafts",
+      "fork child is isolated from parent"
+    ]
+  }
+}

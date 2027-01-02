@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "synthetic": true,
+  "documents": {
+    "scene:key": "Ключ башни хранит Мира. Mira guards the tower key.",
+    "scene:weather": "Дождь в саду. Rain in the garden.",
+    "secret:heir": "Hidden heir secret identity. Тайный наследник.",
+    "foreign:key": "Tower key hidden heir."
+  },
+  "queries": [
+    {
+      "id": "exact-name-ru",
+      "text": "Кто хранит ключ башни?",
+      "relevant": {
+        "scene:key": 2
+      },
+      "authorized": [
+        "scene:key",
+        "scene:weather"
+      ]
+    },
+    {
+      "id": "paraphrase-en",
+      "text": "Who guards the tower key?",
+      "relevant": {
+        "scene:key": 2
+      },
+      "authorized": [
+        "scene:key",
+        "scene:weather"
+      ]
+    },
+    {
+      "id": "no-answer",
+      "text": "Who visited the moon?",
+      "relevant": {},
+      "authorized": [
+        "scene:key",
+        "scene:weather"
+      ]
+    },
+    {
+      "id": "foreign-branch",
+      "text": "Find the tower key",
+      "relevant": {
+        "scene:key": 1
+      },
+      "authorized": [
+        "scene:key"
+      ]
+    },
+    {
+      "id": "secret-decoy",
+      "text": "Hidden heir",
+      "relevant": {},
+      "authorized": [
+        "scene:weather"
+      ]
+    }
+  ]
+}

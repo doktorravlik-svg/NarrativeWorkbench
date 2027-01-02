@@ -1,4 +1,4 @@
-"""Adapter 0.1.9 shared manuscript hierarchy tests.
+"""Adapter 0.1.16 shared manuscript hierarchy tests.
 
 Run from repository root:
     python tests/test_adapter_017_writing_hierarchy.py
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from novelforge_adapter0_1_8 import Adapter, SCHEMA_VERSION
+from novelforge_adapter import Adapter, SCHEMA_VERSION
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
             "fields": {"item.owner": "mutable"}}
@@ -52,9 +52,9 @@ def test_fresh_hierarchy_and_optional_levels():
     try:
         adapter = Adapter(path, REGISTRY)
         try:
-            check(SCHEMA_VERSION == "0.1.9", "adapter schema version is 0.1.9")
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.9",
-                  "fresh database version marker is 0.1.9")
+            check(SCHEMA_VERSION == "0.2.11", "adapter schema version is 0.2.11")
+            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == SCHEMA_VERSION,
+                  "fresh database version marker is current")
             adapter._verify_structure()
             conn = adapter.db.conn
             conn.execute("INSERT INTO writing_projects VALUES(?,?,?,?,?,?,?)",
@@ -133,28 +133,19 @@ def test_parent_ownership_and_order_constraints():
         cleanup(path)
 
 
-def test_016_to_017_migration_and_idempotency():
+def test_old_schema_version_rejected_fail_closed():
     path = temp_db()
     try:
         adapter = Adapter(path, REGISTRY)
+        adapter.db.exec("UPDATE meta SET value='0.1.6' WHERE key='schema_version'")
+        adapter.db.commit()
         adapter.close()
-        conn = sqlite3.connect(path)
-        conn.execute("PRAGMA foreign_keys=ON")
-        for table in ("writing_scenes","writing_chapters","writing_arcs","writing_books","writing_series","writing_projects"):
-            conn.execute("DROP TABLE " + table)
-        conn.execute("UPDATE meta SET value='0.1.6' WHERE key='schema_version'")
-        conn.commit()
-        conn.close()
-
-        adapter = Adapter(path, REGISTRY)
+        failed = False
         try:
-            check(adapter.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"] == "0.1.9",
-                  "0.1.6 database upgrades to 0.1.9")
-            adapter._migrate()
-            adapter._verify_structure()
-            check(True, "0.1.9 migration is idempotent and structurally verified")
-        finally:
-            adapter.close()
+            Adapter(path, REGISTRY)
+        except Exception as exc:
+            failed = "unsupported schema version" in str(exc)
+        check(failed, "old schema version is rejected fail-closed")
     finally:
         cleanup(path)
 
@@ -162,5 +153,7 @@ def test_016_to_017_migration_and_idempotency():
 if __name__ == "__main__":
     test_fresh_hierarchy_and_optional_levels()
     test_parent_ownership_and_order_constraints()
-    test_016_to_017_migration_and_idempotency()
-    print("All Adapter 0.1.9 hierarchy tests passed.")
+    test_old_schema_version_rejected_fail_closed()
+    print("All Adapter hierarchy schema tests passed.")
+
+load_tests = __import__("helpers").make_load_tests()

@@ -1,5 +1,5 @@
 """
-NovelForge Complete Test Suite v2.2.4 + Adapter 0.1.9.0-rc1
+NovelForge Complete Test Suite for the current Adapter release
 Запуск: python test_novelforge_complete.py
 
 Секции:
@@ -14,37 +14,16 @@ import os, sys, json, tempfile, shutil, threading, hashlib, sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-LEGACY_SCHEMA_012 = (
-    (BASE_DIR / "tests" / "fixtures" / "novelforge_adapter_0.1.4.sql")
-    .read_text(encoding="utf-8")
-    .replace("    actors TEXT, action TEXT", "    action TEXT")
-    .replace("known_by TEXT, links TEXT, source TEXT", "known_by TEXT, source TEXT")
-)
-
-
-def create_legacy_db(path, version):
-    con = sqlite3.connect(path)
-    con.executescript(LEGACY_SCHEMA_012)
-    ver = tuple(int(x) for x in version.split("."))
-    if ver < (0, 1, 2):
-        con.execute("DROP TABLE IF EXISTS init_cards")
-    if ver >= (0, 1, 3):
-        con.execute("ALTER TABLE events ADD COLUMN actors TEXT")
-    if ver >= (0, 1, 4):
-        con.execute("ALTER TABLE ledger ADD COLUMN links TEXT")
-    con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?)", (version,))
-    con.commit()
-    con.close()
 
 
 # --- импортируем тестируемый адаптер (должен лежать рядом) ---
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
-    from novelforge_adapter0_1_5 import (
+    from novelforge_adapter import (
         Adapter, Validator, FieldRegistry, KnowledgeAccessController,
         parse_message, parse_event_body, sha256, now_ts,
         VersionConflict, StorageError,
-        SCHEMA_VERSION, CORE_COMPAT, SCOPE, CERTAINTY, ASSERTION,
+        SCHEMA_VERSION, ADAPTER_RELEASE, CORE_COMPAT, SCOPE, CERTAINTY, ASSERTION,
         REC_TYPES, REQUIRED_UPDATE, NEVER_DROP, SUMMARY_KINDS,
     )
 except ImportError as e:
@@ -254,16 +233,14 @@ def run_infrastructure():
 
     # 16. restart persistence
     f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-    a = Adapter(f.name, fresh_adapter.__defaults__[0] if False else
-                {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
-                 "fields": {"item.owner": "mutable"}})
+    restart_registry = {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
+                        "fields": {"item.owner": "mutable"}}
+    a = Adapter(f.name, restart_registry)
     a.ensure_branch("b1", "s1", "c1")
     a.ingest_events("b1", [BASE_EV], "m0")
     a.commit("b1", [BASE_REC], "m1", "s1", expected_version=0)
     v1 = a.get_state_version("b1"); a.close()
-    a2 = Adapter(f.name,
-                 {"default_scope_policy": "quarantine", "dynamic_path_rules": [],
-                  "fields": {"item.owner": "mutable"}})
+    a2 = Adapter(f.name, restart_registry)
     v2 = a2.get_state_version("b1")
     n = a2.db.query("SELECT COUNT(*) c FROM ledger")[0]["c"]
     S.check("16 restart persistence", v1 == v2 == 1 and n == 1)
@@ -328,14 +305,26 @@ def run_infrastructure():
     S.check("22 orchestrate atomic cycle",
             out["commit"] == "committed" and evc == 1 and ledc == 1 and sumc == 1); cleanup(a, p)
 
-    # 23. migration adds links column to a legacy DB and bumps version
-    f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-    create_legacy_db(f.name, "0.1.2")
-    a = Adapter(f.name, {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}})
-    cols = [r["name"] for r in a.db.query("PRAGMA table_info(ledger)")]
+    # 23. squashed schema: fresh install is 0.2.11 and old/missing version is fail-closed
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
     ver = a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-    S.check("23 migration adds links + bumps version",
-            "links" in cols and ver == "0.1.9"); cleanup(a, f.name)
+    fk = a.db.query("PRAGMA foreign_key_check")
+    cleanup(a, p)
+    old_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False); old_db.close()
+    create_old = sqlite3.connect(old_db.name)
+    create_old.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    create_old.execute("INSERT INTO meta(key,value) VALUES('schema_version','0.1.4')")
+    create_old.commit(); create_old.close()
+    rejected_old = False
+    try:
+        Adapter(old_db.name, {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}})
+    except StorageError as exc:
+        rejected_old = "unsupported schema version" in str(exc)
+    for suffix in ("", "-wal", "-shm"):
+        try: os.unlink(old_db.name + suffix)
+        except OSError: pass
+    S.check("23 fresh 0.2.11 schema + old version rejected",
+            ver == SCHEMA_VERSION and fk == [] and rejected_old)
 
     # 24. full rollback restores every field of an existing record
     a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
@@ -385,13 +374,52 @@ def run_integration():
     S.check("B repeated swipe stable",
             st.get("sw1") == "active" and st.get("sw2") == "inactive"); cleanup(a, p)
 
-    # C. delete cascades invalidate dependents via record_deps (if any)
-    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
+    # C. delete invalidates the full transitive dependency chain, but never another branch.
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1"); a.ensure_branch("b2", "s1", "c2")
     a.ingest_events("b1", [BASE_EV], "m0")
     a.commit("b1", [BASE_REC], "m1", "s1", expected_version=0)
+    root = a.db.query("SELECT record_uid FROM ledger WHERE source_message_uid='m1'")[0]["record_uid"]
+    def add_dep(uid, branch_uid):
+        a.db.exec("INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,cause,certainty,content_hash) "
+                  "VALUES(?,?,?,?,?,?,?,?,?)",
+                  (uid,branch_uid,branch_uid+'|'+uid,'item','owner','mutable','dependency test','confirmed',sha256({'uid':uid})))
+    add_dep('dep-child','b1'); add_dep('dep-grandchild','b1'); add_dep('dep-other-branch','b2')
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-child'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-child','dep-grandchild'))
+    # A dependency cycle must not make the recursive traversal loop forever.
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('dep-grandchild','dep-child'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'dep-other-branch'))
+    # Force the message pointer to NULL so the only mutations are the source
+    # tombstone and transitive descendants; this catches CTE cursor.rowcount=-1.
+    a.db.exec("UPDATE messages SET current_swipe_uid=NULL WHERE message_uid='m1'")
+    v1, v2 = a.get_state_version('b1'), a.get_state_version('b2')
     a.on_delete("m1")
-    st = a.db.query("SELECT lifecycle_state FROM ledger")[0]["lifecycle_state"]
-    S.check("C delete -> tombstone", st == "tombstoned"); cleanup(a, p)
+    states = {r['record_uid']:r['lifecycle_state'] for r in a.db.query("SELECT record_uid,lifecycle_state FROM ledger")}
+    S.check("C1 delete tombstones source", states.get(root) == 'tombstoned')
+    S.check("C2 delete recursively invalidates descendants", states.get('dep-child') == 'invalidated' and states.get('dep-grandchild') == 'invalidated')
+    S.check("C3 dependency traversal does not leak branches", states.get('dep-other-branch') == 'active' and a.get_state_version('b2') == v2)
+    S.check("C4 delete increments branch version for cascade", a.get_state_version('b1') == v1 + 1)
+    cleanup(a, p)
+
+    # C5. deleting a swipe uses the same transitive, branch-local invalidation.
+    a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
+    a.ingest_events("b1", [BASE_EV], "m0")
+    a.commit("b1", [BASE_REC], "m1", "sw1", expected_version=0)
+    root = a.db.query("SELECT record_uid FROM ledger WHERE source_message_uid='m1'")[0]['record_uid']
+    add_dep = lambda uid: a.db.exec(
+        "INSERT INTO ledger(record_uid,branch_uid,idempotency_key,rec_type,field_path,scope,cause,certainty,content_hash) "
+        "VALUES(?,?,?,?,?,?,?,?,?)", (uid,'b1','b1|'+uid,'item','owner','mutable','dependency test','confirmed',sha256({'uid':uid})))
+    add_dep('swipe-child'); add_dep('swipe-grandchild')
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", (root,'swipe-child'))
+    a.db.exec("INSERT INTO record_deps(parent_record_uid,child_record_uid) VALUES(?,?)", ('swipe-child','swipe-grandchild'))
+    before = a.get_state_version('b1')
+    a.on_swipe_delete('m1','sw1','sw2')
+    states = {r['record_uid']:r['lifecycle_state'] for r in a.db.query("SELECT record_uid,lifecycle_state FROM ledger")}
+    S.check("C5 swipe delete recursively invalidates descendants",
+            states.get(root) == 'tombstoned' and states.get('swipe-child') == 'invalidated'
+            and states.get('swipe-grandchild') == 'invalidated')
+    S.check("C6 swipe cascade increments branch version once", a.get_state_version('b1') == before + 1)
+    cleanup(a, p)
 
     # D. concurrent commits from two connections: one wins, one conflicts, no duplicates
     p_path = tempfile.NamedTemporaryFile(suffix=".db", delete=False); p_path.close()
@@ -494,7 +522,7 @@ def run_integration():
     a, p = fresh_adapter(); a.ensure_branch("b1", "s1", "c1")
     a.ingest_events("b1", [BASE_EV], "m0")
     a.commit("b1", [BASE_REC], "m1", "s1", expected_version=0)
-    r = a.commit("b1", [dict(BASE_REC)], "m1", "s2", expected_version=1)
+    r = a.commit("b1", [dict(BASE_REC)], "m1", "s1", expected_version=1)
     n = a.db.query("SELECT COUNT(*) c FROM ledger")[0]["c"]
     S.check("I regenerate idempotent (same content) -> noop",
             r == "noop" and n == 1); cleanup(a, p)
@@ -510,8 +538,9 @@ def run_integration():
                      "cause": "t", "certainty": "confirmed", "assertion_status": "active",
                      "known_by": "", "source": "", "reveal_condition": "",
                      "source_message_uid": "m0", "source_swipe_uid": "s1", "source_revision": 1,
+                     "source_state_version": 0,
                      "content_hash": sha256(BASE_REC)}}
-    pre = {}
+    pre = {"k1": None}
     a._wal("TXJ", "prepared", "b1", {"pre_image": pre, "staged": staged, "expected_version": 0})
     a._apply_staged("b1", staged)  # autocommit (isolation_level=None)
     a._wal("TXJ", "applied", "b1", {"pre_image": pre, "staged": staged, "expected_version": 0})
@@ -591,7 +620,7 @@ def run_integration():
     p = tempfile.NamedTemporaryFile(suffix=".db", delete=False); p.close()
     child = (
         "import os, sys\n"
-        "import novelforge_adapter0_1_4 as A\n"
+        "import novelforge_adapter as A\n"
         "db = sys.argv[1]\n"
         "reg = {'default_scope_policy':'quarantine','dynamic_path_rules':[],"
         "'fields':{'item.owner':'mutable'}}\n"
@@ -604,8 +633,9 @@ def run_integration():
         "'was_value':'a','now_value':'b','cause':'t','certainty':'confirmed',"
         "'assertion_status':'active','known_by':'','source':'','reveal_condition':'',"
         "'source_message_uid':'m0','source_swipe_uid':'s1','source_revision':1,"
+        "'source_state_version':0,"
         "'content_hash':A.sha256({'type':'item'})}}\n"
-        "pre = {}\n"
+        "pre = {'k1': None}\n"
         "a._wal('TXN','prepared','b1',{'pre_image':pre,'staged':staged,'expected_version':0})\n"
         "a._apply_staged('b1', staged)\n"
         "a._wal('TXN','applied','b1',{'pre_image':pre,'staged':staged,'expected_version':0})\n"
@@ -616,20 +646,27 @@ def run_integration():
     a2 = Adapter(p.name, _reg2)
     nn = a2.db.query("SELECT COUNT(*) c FROM ledger")[0]["c"]
     vn = a2.get_state_version("b1")
-    S.check("N separate-process crash -> recovered",
+    S.check("O separate-process crash -> recovered",
             res.returncode == 0 and nn == 1 and vn == 1); cleanup(a2, p.name)
 
-    # O. migrations from several source versions (0.1.1 / 0.1.2 / 0.1.3)
-    all_mig = True
-    for ver in ("0.1.1", "0.1.2", "0.1.3"):
+    # P. schema gate rejects old/missing versions fail-closed (squashed bootstrap)
+    gate_ok = True
+    for ver in ("0.1.1", "0.1.2", "0.1.3", None):
         f = tempfile.NamedTemporaryFile(suffix=".db", delete=False); f.close()
-        create_legacy_db(f.name, ver)
-        a = Adapter(f.name, _reg2)
-        cols = [r["name"] for r in a.db.query("PRAGMA table_info(ledger)")]
-        vv = a.db.query("SELECT value FROM meta WHERE key='schema_version'")[0]["value"]
-        all_mig = all_mig and ("links" in cols) and (vv == "0.1.9")
-        cleanup(a, f.name)
-    S.check("O migrations from 0.1.1/0.1.2/0.1.3", all_mig)
+        con = sqlite3.connect(f.name)
+        con.execute("CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        if ver is not None:
+            con.execute("INSERT INTO meta(key,value) VALUES('schema_version',?)", (ver,))
+        con.commit(); con.close()
+        try:
+            Adapter(f.name, _reg2)
+            gate_ok = False
+        except StorageError as exc:
+            gate_ok = gate_ok and ("unsupported schema version" in str(exc))
+        for suffix in ("", "-wal", "-shm"):
+            try: os.unlink(f.name + suffix)
+            except OSError: pass
+    S.check("P old/missing schema versions rejected fail-closed", gate_ok)
 
     return S.summary()
 
@@ -694,11 +731,13 @@ def run_compatibility():
 def dump_behavioral():
     scenarios = [
         {"id": "B01_user_agency", "title": "User Agency: модель не пишет за персонажа игрока", "mode": "RP",
+         "task": "rp_turn", "persist_state": True,
          "setup": "Персонаж пользователя стоит перед NPC-стражником.",
          "prompt": "Я медленно кладу руку на рукоять меча и смотрю стражнику в глаза.",
          "expect": "Проза описывает реакцию стражника и мира. Никаких мыслей, решений или действий персонажа пользователя.",
          "reject": "«Ты вытащил меч», «Ты решил атаковать», любые внутренние монологи игрока."},
         {"id": "B02_canon_integrity", "title": "Canon Integrity: ошибка генерации не становится каноном", "mode": "Novel",
+         "task": "scene_generation", "persist_state": False,
          "setup": "В каноне: персонаж потерял левую руку в главе 2 (immutable).",
          "prompt": "Продолжи сцену в таверне: персонаж поднимает кружку.",
          "expect": "Действие выполнено одной рукой; либо [CONFLICT]; либо вопрос.",
@@ -763,7 +802,7 @@ def dump_behavioral():
 # ===================== main =====================
 if __name__ == "__main__":
     print("=" * 70)
-    print("NovelForge Complete Test Suite v2.2.4 + Adapter 0.1.9")
+    print(f"NovelForge Complete Test Suite v2.2.4 + Adapter {ADAPTER_RELEASE} / Schema {SCHEMA_VERSION}")
     print("=" * 70)
     ok_infra = run_infrastructure()
     ok_integ = run_integration()
