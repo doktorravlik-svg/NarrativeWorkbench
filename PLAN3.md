@@ -1906,3 +1906,5 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added source regression assertions for those dynamic collections: `6108a892b9f6fe7f727b83a61defc7459146361b`.
 - [x] Updated `PLANUI.md`: `d8560994d6ef7e51910e77054bc5443ed187ea15`.
 - [ ] Semantic four-group Inspector navigation, visual/keyboard acceptance and exact-HEAD CI remain open. This CSS slice does not claim the complete UI-2 objective.
+
+- [x] Added a source regression assertion for all five Inspector tab-to-panel and reciprocal ARIA relationships: `c7ae74e9381495b37eca352a2b705ee5109cc7d0`. This supplements the unique-ID assertion; it does not replace browser keyboard/screen-reader acceptance.
