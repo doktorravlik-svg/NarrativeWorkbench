@@ -2,6 +2,7 @@
 import json
 import multiprocessing
 import tempfile
+import threading
 from unittest.mock import patch
 import unittest
 from pathlib import Path
@@ -47,6 +48,39 @@ def _run_workers(target, path, count=6):
 
 
 class InterProcessStorageTests(unittest.TestCase):
+    def test_independent_paths_do_not_block_each_other(self):
+        from novelforge_runtime.file_lock import interprocess_lock
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp) / "first.json"
+            second = Path(tmp) / "second.json"
+            first_held = threading.Event()
+            release_first = threading.Event()
+            second_acquired = threading.Event()
+
+            def hold_first():
+                with interprocess_lock(first):
+                    first_held.set()
+                    release_first.wait(2)
+
+            def acquire_second():
+                with interprocess_lock(second):
+                    second_acquired.set()
+
+            one = threading.Thread(target=hold_first, daemon=True)
+            two = threading.Thread(target=acquire_second, daemon=True)
+            one.start()
+            self.assertTrue(first_held.wait(1))
+            two.start()
+            try:
+                self.assertTrue(second_acquired.wait(0.5),
+                                "a lock on one path must not serialize another path")
+            finally:
+                release_first.set()
+                one.join(2)
+                two.join(2)
+            self.assertFalse(one.is_alive())
+            self.assertFalse(two.is_alive())
+
     def test_concurrent_profile_updates_are_not_lost(self):
         from novelforge_runtime.profiles import load_profiles
         with tempfile.TemporaryDirectory() as tmp:
