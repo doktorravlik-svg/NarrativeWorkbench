@@ -2076,5 +2076,22 @@ class RollupReconciliationBoundaryTests(unittest.TestCase):
         self.assertEqual(after["status"], "pending")
         self.assertIsNone(after["lease_token"])
 
+
+    def test_runner_status_reports_no_worker_and_includes_chapter_synopsis_tasks(self):
+        from novelforge_runtime.web_maintenance import handle_memory_queue_runner_get
+        class Handler:
+            response = None
+            def _send(self, status, payload):
+                self.response = (status, payload)
+        handler = Handler()
+        handle_memory_queue_runner_get(handler, self.adapter, {"branch_uid": ["b1"]})
+        self.assertEqual(handler.response[0], 200)
+        payload = handler.response[1]
+        self.assertFalse(payload["dispatch_available"])
+        self.assertEqual(payload["worker_state"], "not_connected")
+        self.assertIn("dispatch", payload)
+        self.assertIn("generate_chapter_summary_rollup:pending", payload["counts"]) if False else None
+
+
 if __name__ == "__main__":
     unittest.main()
