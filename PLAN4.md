@@ -459,3 +459,12 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] The prior `tests/test_presets.py` failure was reproduced from CI logs and fixed; the exact-head Adapter job now passes.
 - [ ] UI visual E2E was not part of run `53312385163`; no browser visual pass is claimed for this package.
 - [ ] The remaining dispatcher, replay audit reason/schema, runtime cancellation signal, full crash matrix, and W5 accepted-pointer/parent lifecycle audit remain open as recorded above.
+
+
+## P0 continuation — replay endpoint canonicalization — 2027-01-02
+
+- [x] Removed the HTTP route's direct `UPDATE memory_outbox ... status='pending'` replay shortcut. The route now delegates to `adapter.replay_quarantined_memory_task()`, which validates immutable queue input, checks source freshness, enforces provider pin/rebind rules, preserves the quarantined source row, and creates a linked new task generation.
+- [x] Added a standalone web regression proving the endpoint calls the Adapter replay protocol and returns the new task UID plus replay lineage rather than resetting the original task.
+- [~] Replay reason remains required at the HTTP boundary but is not durably stored by schema 0.1.28. Response explicitly reports `reason_recorded: false`; do not claim an audited reason. A future schema version must add a dedicated replay-reason field and migration/backfill policy; do not overload `replay_actor` or `last_error`.
+- [ ] Cancellation still needs runtime signalling for an actively executing worker; durable lease-token fencing remains in place.
+- [ ] Run exact-HEAD backend and visual CI after the route/test package.
