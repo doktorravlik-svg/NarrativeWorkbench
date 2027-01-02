@@ -230,6 +230,18 @@ class VectorWritingPolicyTests(unittest.TestCase):
         self.assertTrue(layers)
         self.assertEqual(set(layers), {"W5"})
 
+    def test_vector_sidecar_layer_label_is_not_authoritative(self):
+        from unittest.mock import patch
+        with patch.object(self.index, "search", return_value=[{
+            "source_kind": "scene_draft", "source_uid": self.draft_uid,
+            "layer": "L5", "score": 0.9,
+        }]):
+            result = preview_retrieval(
+                self.a, branch_uid="main", query="silver key", mode="semantic",
+                pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
+        self.assertTrue(result["results"])
+        self.assertEqual(result["results"][0]["layer"], "W5")
+
     def test_source_policy_author_only_blocks_retrieval_despite_vector(self):
         first = preview_retrieval(
             self.a, branch_uid="main", query="silver key", mode="semantic",
