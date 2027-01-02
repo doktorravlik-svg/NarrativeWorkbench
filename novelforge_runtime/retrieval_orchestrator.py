@@ -281,7 +281,7 @@ def preview_retrieval(
                         "parent_uid": doc.get("parent_uid"),
                         "title": doc.get("title") or "",
                         "snippet": _clip(doc.get("text") or "", 240),
-                        "layer": hit.get("layer"),
+                        "layer": doc.get("layer"),
                     }
                 try:
                     refs.append(SourceRef(key, scope.branch_uid, str(state_version)))
