@@ -337,6 +337,15 @@ The earlier checkpoint's statement that the main L1–L5 builder had not yet bee
 - [ ] Next implementation must use canonical Adapter claim → run_chapter_synopsis → heartbeat → completion/quarantine protocol, with bounded scheduler lifecycle and Safe Runner process controls. Never mint lease tokens in the HTTP handler.
 
 
+### Queue runner regression-test repair — 2027-01-02
+
+- [x] Moved the manual-run and runner-status integration tests into the SummaryQueueTests fixture that owns a real Adapter/database. They previously sat under a contract-only test class with no setUp, so they could not execute as written.
+- [x] Replaced the dead conditional assertion (`... if False else None`) with a real end-to-end fixture: two accepted scenes, two ready scene summaries, enabled enqueue policy, pinned test provider, and a real pending chapter-synopsis outbox row. Runner status must count that exact row while still reporting worker_state=not_connected and dispatch_available=false.
+- [x] Preserved the fail-closed manual-run assertion: HTTP 503, zero dispatched tasks, and unchanged pending task/lease/attempt fields.
+- [ ] Exact-HEAD CI has not yet returned for commit ea09848a8332481b61ba0a7724219a64e528aacd; no test pass is claimed.
+- [ ] This repairs test validity and coverage only. It does not implement or enable a production dispatcher.
+
+
 ### Runner UI truthfulness correction — 2027-01-02
 
 - [x] `GET /api/memory-queue/runner` now explicitly returns `dispatch_available: false` and `worker_state: not_connected` while no production dispatcher is registered. Persisted `dispatch.enabled` is an enqueue policy only; it is not evidence of a running worker.
