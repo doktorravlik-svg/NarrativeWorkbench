@@ -968,3 +968,15 @@ UI visual E2E is no longer manual-only: `.github/workflows/ui-visual-e2e.yml` no
 - [x] Navigator disclosure open/closed state now persists in UIPrefs via validated `navSections`, including existing stable-ID Quick Idea, Export, Import and Lore policy details; unknown/malformed keys are discarded. Added Node round-trip/validation test and Playwright reload + keyboard persistence assertions. Exact-HEAD CI remains pending.
 - [x] Normal Adapter + Strict Contract CI now always runs UI JavaScript/registration source contracts, UIPrefs disclosure round-trip tests and UI locale parity tests. Browser visual E2E remains a separate workflow.
 - [x] Navigator context-menu locale-key parity is complete across en/ru/uk/de/fr/ja/ko/zh; earlier PLANUI lines saying Navigator locale keys were still missing are historical and superseded. Browser language-switch/screen-reader/contrast acceptance remains open.
+
+
+## UI continuation — async Lore rendering and CI contract repair — 2027-01-02
+
+- [x] Fixed the Lore first-load race: branch navigation now renders the empty/loading state immediately and renders again when the shared continuity-index request settles, guarded by the still-active branch UID. This preserves the single continuity-index source and does not add a second fetch or duplicate entity model.
+- [x] Updated compact-UI browser tests to open the Quick Idea disclosure and the relevant Inspector group before interacting with nested controls. The UI remains collapsed by default; the tests now exercise the intended interaction path rather than treating hidden controls as visible.
+- [x] Corrected the SQLite footer source-contract assertions to check the actual statusboard.js implementation and the localized databaseReady / databaseUnavailable / databaseUnknown keys. No runtime status behavior was changed in this test-only correction.
+- [x] Updated Author Voice Drift E2E to allow the read-only /api/narrative-style-presets/list request while still requiring exactly one /api/agent-roles/run request and rejecting other POST paths (no report save or manuscript/Canon mutation).
+- [x] Added API-backed fixture assertions and browser diagnostics to the Lore Audit E2E so a future failure distinguishes continuity-index data, hierarchy ordering and UI rendering.
+- [~] Earlier exact-HEAD CI exposed stale UI assertions and the Lore async render race. The latest backend and visual runs for HEAD db7974f5394d34726ab4b845de1aedacdd30bb77 are pending; do not mark this package CI-green until both complete.
+- [x] Pinned SillyTavern 1.20.1 and 1.20.2 native-loader/provider-wire jobs passed on the preceding UI source run; latest exact-HEAD runs are still pending. Local installed SillyTavern + KoboldCPP operator acceptance remains separate.
+- [ ] Remaining browser acceptance: Lore Audit dormant-entity output, responsive/focus/contrast, keyboard-only, locale switching and local Windows acceptance.
