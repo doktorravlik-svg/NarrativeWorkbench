@@ -82,19 +82,25 @@ class MemoryQueueWorkerMixin:
                         "WHERE task_uid=? AND status='leased' AND lease_token=?",
                         (now, now, row["task_uid"], row["lease_token"]))
                     continue
-                if int(row["attempts"]) >= self.MEMORY_MAX_ATTEMPTS:
+                hard_deadline_expired = (
+                    row["hard_deadline_at"] is not None
+                    and int(row["hard_deadline_at"]) <= now
+                )
+                if int(row["attempts"]) >= self.MEMORY_MAX_ATTEMPTS or hard_deadline_expired:
+                    reason = ("hard deadline expired" if hard_deadline_expired
+                              else "lease expired after maximum attempts")
                     self.db.exec(
                         "UPDATE memory_outbox SET status='quarantined',lease_token=NULL,lease_expires_at=NULL,"
-                        "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason='lease expired after maximum attempts',"
-                        "last_error='lease expired',updated_at=? WHERE task_uid=? AND status='leased'",
-                        (now, row["task_uid"]))
+                        "hard_deadline_at=NULL,heartbeat_at=NULL,quarantine_reason=?,last_error=?,updated_at=? "
+                        "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                        (reason, reason, now, row["task_uid"], row["lease_token"]))
                 else:
                     delay = self._memory_backoff(row["task_uid"], row["attempts"])
                     self.db.exec(
                         "UPDATE memory_outbox SET status='retry_wait',lease_token=NULL,lease_expires_at=NULL,"
                         "hard_deadline_at=NULL,heartbeat_at=NULL,available_at=?,last_error='lease expired',updated_at=? "
-                        "WHERE task_uid=? AND status='leased'",
-                        (now + delay, now, row["task_uid"]))
+                        "WHERE task_uid=? AND status='leased' AND lease_token=?",
+                        (now + delay, now, row["task_uid"], row["lease_token"]))
             candidates = self.db.query(
                 "SELECT * FROM memory_outbox WHERE status IN ('pending','retry_wait') AND available_at<=? "
                 "ORDER BY available_at,created_at,task_uid", (now,))
