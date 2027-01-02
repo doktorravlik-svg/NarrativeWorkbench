@@ -277,7 +277,7 @@ loreFeature=createLoreFeature({$,esc,mentions,entities,api,state:uiState,status,
 canon.setOnApply(async () => { await mentions.loadContinuityIndex(); loreFeature?.render(); });
 featureRegistry.register("entities", entities, [], { required: true, kind: "core", description: "Entity and character references used across writing tools", requiredElements: ["#entityPopover"] }); activateFeature("entities");
 featureRegistry.register("mentions", mentions, ["entities"], { required: true, kind: "core", description: "Mention index used by Lore and editor integrations", requiredElements: ["#mentionMenu"] }); activateFeature("mentions");
-featureRegistry.register("lore", loreFeature, ["mentions", "entities"], { kind: "core", description: "Lore, canon audit, ledger policy and event-link surfaces", requiredElements: ["#loreAuditOutput", "#loreCount"] }); activateFeature("lore");
+featureRegistry.register("lore", loreFeature, ["mentions", "entities"], { kind: "core", description: "Lore, canon audit, ledger policy and event-link surfaces", requiredElements: ["#loreAuditOutput", "#runLoreAudit", "#loreCount"] }); activateFeature("lore");
 featureRegistry.register("highlights", highlights, ["mentions", "editor"], { kind: "optional", description: "Cliche highlights and synonym replacement controls", requiredElements: ["#clicheList", "#highlightsStatus"] }); activateFeature("highlights");
 editor.bindParagraphFocus();
 const rewriteFeature = createRewriteFeature({$,api,state:uiState,status,notify,esc,editor,loadDrafts,captureNavigationContext,isNavigationContextCurrent,withLock});
