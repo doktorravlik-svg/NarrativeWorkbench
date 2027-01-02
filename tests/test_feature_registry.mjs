@@ -164,6 +164,31 @@ test("a safely disabled feature can be re-enabled without duplicate bind calls",
   assert.equal(registry.snapshot()[0].status, "active");
 });
 
+test("cascade teardown failure reports the exact partial state without disabling its dependency", () => {
+  const registry = createFeatureRegistry();
+  const log = [];
+  const base = feature(log, "base");
+  const child = {
+    bind() { log.push("bind:child"); },
+    destroy() { log.push("destroy:child"); throw new Error("child cleanup failed"); },
+  };
+  registry.register("base", base);
+  registry.register("child", child, ["base"]);
+  registry.register("leaf", feature(log, "leaf"), ["child"]);
+  registry.activate("base");
+  registry.activate("child");
+  registry.activate("leaf");
+
+  assert.throws(
+    () => registry.disable("base", { cascade: true }),
+    /child cleanup failed/
+  );
+  const snapshot = registry.snapshot();
+  assert.deepEqual(snapshot.map(item => item.status), ["active", "failed", "disabled"]);
+  assert.match(snapshot[1].error, /destroy\(\) failed: child cleanup failed/);
+  assert.deepEqual(log.slice(3), ["destroy:leaf", "destroy:child"]);
+});
+
 test("destroy failure is surfaced and feature is not reported as disabled", () => {
   const registry = createFeatureRegistry();
   const feature = {
