@@ -196,7 +196,7 @@ Run #8680, SHA `30d5915b32a1e902063f6206fa80cffeea9c7723`:
 
 1. Re-run the pinned ST 1.20.1 native runtime smoke after digest parity correction; include authorized, denied, replay, host TOCTOU and provider-wire checks.
 2. Re-run editable install, wheel isolation and the complete Adapter suite after schema assertion correction.
-3. Add a test proving final retrieval materialization re-reads canonical source content, current source policy, lifecycle, branch revision and POV inside one storage snapshot immediately before prompt assembly.
+3. Extend the new final-materialization tests to cover writing-source lifecycle/accepted-pointer and Source Policy revocation, Ledger ACL/lifecycle revocation, stale branch revision and concurrent second-connection writes in one storage snapshot.
 4. Resolve the module-context design/implementation conflict against the explicit advisory-only decision.
 5. Audit extracted R4 modules for package/wheel inclusion, route registration, duplicate handler behavior and import cycles; static source extraction alone is insufficient.
 6. Run current browser/mobile/keyboard/locale checks and the Windows local acceptance BAT on the user's disposable environment; these remain NOT RUN here.
