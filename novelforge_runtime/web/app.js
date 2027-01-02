@@ -603,9 +603,15 @@ async function selectBranch(uid, opts = {}) {
   // The mention index is an optional editor enhancement. Do not serialize the
   // core branch lists behind it: a slow or unavailable continuity endpoint
   // must not prevent Documents and Quick Idea Inbox from loading.
-  void mentions.loadContinuityIndex();
-  // Lore is an optional view over the mention index. A rendering failure in
-  // that secondary panel must never abort the core branch navigation path.
+  // The Lore panel consumes the same asynchronously loaded continuity index
+  // as mention autocomplete. Render once immediately for the empty/loading
+  // state, then again after the index settles; otherwise the first branch
+  // navigation leaves Lore permanently showing its pre-fetch empty state.
+  void mentions.loadContinuityIndex().then(() => {
+    if (uiState.branch !== uid) return;
+    try { loreFeature?.render(); }
+    catch (e) { console.warn("[lore] background render failed after continuity index load:", e?.message || e); }
+  });
   try { loreFeature?.render(); }
   catch (e) { console.warn("[lore] background render failed during branch navigation:", e?.message || e); }
   await loadDocuments();
