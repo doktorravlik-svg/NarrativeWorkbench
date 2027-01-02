@@ -474,7 +474,8 @@
         "dormantHeader": "Dormant entities — not referenced in the latest {count} scenes:",
         "dormantNone": "No dormant entities found in the checked scene window.",
         "dormantItem": "· {name} — last seen: {scene} ({count} scenes ago)",
-        "dormantUnavailable": "Dormant check skipped: no ordered scene list is available."
+        "dormantUnavailable": "Dormant check skipped: no ordered scene list is available.",
+        "running": "Running Lore audit…"
       },
       "ooc": {
         "title": "World assistant (OOC)",
