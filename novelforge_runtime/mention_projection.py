@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from novelforge_adapter.common import VersionConflict
+
 SCHEMA_VERSION = "mention_projection.v1"
 RULE_VERSION = "mention_projection.v1"
 LIMITATIONS = (
@@ -57,7 +59,7 @@ def project_mentions(adapter, branch_uid: str, *, author_access: bool) -> dict[s
     index = adapter.get_continuity_index(branch_uid)
     after = adapter.get_state_version(branch_uid)
     if after != before:
-        raise RuntimeError("Branch changed during mention projection")
+        raise VersionConflict("Branch changed during mention projection")
     return {
         "ok": True,
         "protocol": mention_projection_contract(),
