@@ -1982,7 +1982,7 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added explicit menu/listener cleanup and keyboard arrow/Home/End navigation; added static assertions for these contracts.
 - [x] Context menu now also dismisses on viewport resize; static assertions cover resize cleanup.
 - [ ] Responsive/contrast/focus browser acceptance and exact-HEAD CI remain pending.
-- [ ] Navigator object menu and P2 Candidate/Lore/Quick Idea action audits remain pending.
+- [x] Navigator object menu implemented later in UI continuation; P2 Candidate/Lore/Quick Idea action audit completed. Browser acceptance remains pending.
 
 
 ## UI continuation — Corkboard context menu hardening (2027-01-02)
