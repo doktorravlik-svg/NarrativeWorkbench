@@ -287,8 +287,9 @@ This checkpoint records a source-level audit of the current work branch. It does
 - [x] Confirmed supplemental retrieval distinguishes deterministic L3 Canon from ACL-filtered L4 knowledge and W5 accepted-writing retrieval. Vector index is not an authorization authority; it stores hashes/vectors and canonical text is re-read.
 - [x] Confirmed final generation materialization checks the preview branch state version in a fresh SQLite read snapshot, re-reads Ledger/writing sources, reapplies ACL/Source Policy and lifecycle/accepted-pointer checks, and fails closed on stale or unavailable sources.
 - [x] Confirmed RP-like generation forces strict POV in the retrieval builder.
-- [~] This is a supplemental retrieval path, not proof that the main structured Context Builder restores every required L1–L5 layer. The existing contract remains: L1 tracker_scene/scene state; L2 ordered POV-relevant [EVENT] history; L3 INIT/Canon state; L4 ACL-filtered knowledge/secrets/clues; L5 summaries. W5 is supplemental accepted-writing retrieval and must not be relabelled as L5.
-- [ ] Complete the main Context Builder audit against all five levels and source provenance/revision rules; add explicit missing/inactive/tombstoned and branch/POV tests for each layer.
+- [x] Follow-up source audit confirmed the main structured builder in `novelforge_adapter/context.py::ContextMixin._collect_base_context_candidates` and `build_context`: L1 active scene_state; L2 active ordered events filtered by POV/participants; L3 active INIT cards and non-knowledge Ledger Canon; L4 Ledger knowledge after ACL/narration/reveal checks; L5 summaries, suppressed when hidden knowledge/author-only taint makes unredacted summaries unsafe. L6 is SillyTavern World Info below Canon. `build_context` runs inside one SQLite read snapshot.
+- [~] Main L1–L5 assembly is implemented, but the full provenance/revision acceptance matrix and every source-kind lifecycle/ACL regression are not yet proven. W5 accepted-writing retrieval is supplemental and must not be relabelled as L5.
+- [ ] Add explicit missing/inactive/tombstoned, branch/POV, source revision, summary-taint and reveal-rule tests for each layer; verify Source Map reports precise inclusion/exclusion reasons without protected-text leakage.
 - [ ] Add second-connection races for branch revision, Ledger lifecycle/assertion/ACL, writing source revision, accepted pointer, parent lifecycle and source-policy changes between preview and final materialization.
 - [ ] Add chapter/freeform accepted-pointer and every supported source-kind coverage; inspect Source Map inclusion/exclusion without protected-text leakage.
 - [ ] Run repeatable same-corpus local vector quality/latency/memory benchmark and local model acceptance. Keep semantic/vector retrieval opt-in until those gates pass.
@@ -320,3 +321,8 @@ This checkpoint records a source-level audit of the current work branch. It does
 - Backend Adapter, Windows cross-process storage and pinned SillyTavern 1.20.1/1.20.2 smoke passed in Actions runs 53288599050 and 53288605024 on the preceding code revisions recorded in the continuation. The visual E2E run 53288594714 failed in Lore Audit; therefore no full UI acceptance is claimed.
 - [ ] Re-run the full relevant CI matrix on the final SHA after any code changes. Do not reuse older green runs as evidence for newer code.
 - [ ] User-local Windows / installed SillyTavern / live KoboldCPP checks remain NOT RUN from this environment.
+
+
+### Correction — main Context Builder source audit (2027-01-02)
+
+The earlier checkpoint's statement that the main L1–L5 builder had not yet been confirmed is superseded by the source inspection above. The five core layers are present in `ContextMixin`; the remaining work is not to invent another memory manager or replace this builder, but to finish provenance, lifecycle, ACL, revision and Source Map acceptance coverage. W5 remains supplemental accepted-writing retrieval; L6 remains the separate SillyTavern World Info exchange layer.
