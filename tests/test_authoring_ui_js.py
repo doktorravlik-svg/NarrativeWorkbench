@@ -25,6 +25,7 @@ assert scripts[0], "authoring UI app.js is empty"
 modern_layer_css = (ROOT / "novelforge_runtime" / "web" / "modern-layer.css").read_text(encoding="utf-8")
 assert "#inspectorPane .inspector-tabs" in modern_layer_css and "grid-template-columns:repeat(2,minmax(0,1fr))" in modern_layer_css, "Inspector navigation must use a compact two-column switcher while retaining the existing tab controllers"
 assert "#navigatorPane #hierarchy" in modern_layer_css and "max-height:clamp(120px,32vh,360px)" in modern_layer_css and "overscroll-behavior:contain" in modern_layer_css, "Long Navigator lists must be bounded and scroll internally"
+assert all(selector in modern_layer_css for selector in ("#agentReportsHistory", "#pipelineProgress", "#agentRoleOutput", "#quickIdeaList", "#exportPreviewOutput", "#exportStatsOutput")), "Long dynamic result collections and previews must scroll inside their side panels"
 assert "@media(max-width:360px)" in modern_layer_css and "#inspectorPane .inspector-tabs{grid-template-columns:minmax(0,1fr)}" in modern_layer_css, "Compact Inspector navigation must remain usable in narrow panes"
 statusboard_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "statusboard.js").read_text(encoding="utf-8")
 assert "let healthRequestSeq = 0" in statusboard_js and "const healthSeq = ++healthRequestSeq" in statusboard_js, "Health requests need a lifecycle fence independent from provider refreshes"
