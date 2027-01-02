@@ -214,7 +214,7 @@ CI PASS не заменяет локальную проверку в устан�
 
 - [x] Confirmed Navigator hierarchy nodes expose stable `data-node-target` / `data-node-id`; Chapter/Scene rows expose existing move controls; Book/Chapter/Scene rows expose the existing archive action. These handlers already route through selection, audited move, and lifecycle confirmation workflows.
 - [x] Confirmed Corkboard cards expose `data-cork-open`, `data-cork-up` and `data-cork-down`; moves delegate to the existing `requestMove("scene", ...)` workflow.
-- [ ] Next implementation must delegate to those existing controls/APIs, preserve branch snapshot validation and must not create a second move/archive implementation. The Move to dialog is private inside Navigator and should be exposed as a narrow public method before Corkboard can invoke it.
+- [x] Exported the existing Navigator Move-to dialog as a narrow API and injected it into Corkboard construction; the next menu action must delegate to this API, preserve branch snapshot validation and must not create a second move/archive implementation.
 - [ ] Object menu open/close, keyboard ContextMenu / Shift+F10, stale selection, branch switch, cleanup/rebind and touch fallback remain unimplemented and untested.
 
 
