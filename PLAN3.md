@@ -2038,3 +2038,27 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Five features expose real destroy(): help, scene-hud, writer-block-helper, selection-menu and corkboard. The other 32 remain non-unloadable; registry disable must continue to reject them.
 - [~] Per-feature repeated bind/destroy/bind tests remain open for the five unloadable features. The registry's generic lifecycle tests do not establish module-level cleanup.
 - Details: PLANUI.md UI-3.2.
+
+
+
+## Hybrid Memory exact-state reconciliation — 2027-01-02
+
+**Status: PARTIAL / experimental; not production-safe yet.** The 2026-12-27 design document is the historical architecture baseline; the later implementation and runbook now supersede its opening “pure RRF prototype only” status.
+
+Implemented evidence:
+- [x] Pure deterministic RRF and fail-closed boundary: `novelforge_runtime/hybrid_retrieval.py`, `retrieval_boundary.py`.
+- [x] FTS morphology/literal channels and scoped Adapter search with canonical reads and ACL / Source Policy checks.
+- [x] Optional local vector channel with verified local model, hash/policy-digest sidecar (no source text), scoped eligible IDs and explicit lexical degradation when unavailable.
+- [x] Retrieval orchestrator, preview endpoint/UI, mode/strict-POV/budget/limit settings, Source Map/drop reasons and opt-in generation call path exist.
+- [x] L1-L5 retrieval mapping documented in `docs/HYBRID_RETRIEVAL_RUNBOOK.md`; L1-L3 are structural context, L4 ledger facts, L5 accepted writing sources.
+- [x] Synthetic retrieval benchmark harness and previous Estaran synthetic smoke/extended reports exist. User-local P2 morphology/short-query report dated 2027-01-02 is now recorded in the runbook.
+
+Still open:
+- [ ] SECURITY GATE: generation retrieval must re-read canonical source text and current Source Policy/ACL/lifecycle/branch revision inside one current storage snapshot immediately before prompt assembly. Current code's `read_current()` in preview returns `by_uid[ref.uid].snippet`, so the boundary helper does not itself provide a fresh canonical read.
+- [ ] Add race tests that mutate source text, source policy, lifecycle, branch revision, POV and branch placement between preview candidate collection and final prompt materialization; every stale/denied case must omit the source.
+- [ ] Validate that L1-L5 layer mapping is complete against every supported source kind and that provenance / revision is preserved in Source Map and generation metadata.
+- [ ] Full Hybrid benchmark gate: same-corpus FTS, dense, sparse and RRF comparison on repeated runs, representative RU/UK/EN/JA/ZH queries, hard negatives/no-answer, branch/stale/secret decoys, p50/p95, memory/index size and rebuild cost. Zero leakage required.
+- [ ] Browser UI, full locale, settings persistence and Source Map explanation acceptance remain separate from backend implementation tests.
+- [ ] Module-context injection remains BLOCKED by the advisory-only design decision in `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`; do not conflate it with Hybrid Memory retrieval or treat the runtime call as approved.
+
+**Benchmark distinction:** `p2_report_20270102_101808.json` is a 32-document synthetic Adapter morphology/short-query run with 13 result records. It tests Lane A morphology and Lane B short/CJK literal fallback; it is not a Hybrid Memory vector/RRF benchmark and does not close any Hybrid Memory production gate. Full measurements and limitations are in `docs/HYBRID_RETRIEVAL_RUNBOOK.md`.
