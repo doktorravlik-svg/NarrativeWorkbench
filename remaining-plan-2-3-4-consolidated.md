@@ -915,3 +915,17 @@ These decisions are intentional constraints, not unfinished shortcuts to remove 
 - Existing implementation already had a 1.20.2-specific patch pinned to upstream ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4, with CI apply/reverse and syntax checks. The upstream audit found no changes to the seven patched host files between 1.20.1 and 1.20.2.
 - The 1.20.1 native-loader/provider-wire smoke did not by itself prove 1.20.2 runtime compatibility. A separate native-loader/provider-wire job has now been added to .github/workflows/adapter-tests.yml, pinned to the exact 1.20.2 SHA and using the 1.20.2 patch.
 - Status: workflow committed on 2027-01-02; await exact-HEAD Actions result. Do not mark runtime acceptance complete until the new job passes. Browser-driven extension propagation and real local KoboldCPP remain independent acceptance gates.
+
+### Layer semantics audit correction — 2027-01-02
+
+A code-to-design audit found that the original retrieval map conflated two namespaces: ContextMixin L5 summaries with accepted writing drafts/notes. It also treated every Ledger FTS row as L4, although ContextMixin explicitly classifies non-knowledge Canon as L3 and only secret/knowledge/clue plus character_belief/rumor as L4. Corrected in retrieval_vector_store.py and retrieval_orchestrator.py:
+- [x] L5 remains the accepted summary layer; it is deterministic context and is not indexed by this supplemental vector retriever.
+- [x] Accepted scene/chapter/freeform prose and scene notes are labeled W5 when retrieved as supplemental writing context.
+- [x] Ledger retrieval now requires record classification: L4 only for secret/knowledge/clue or character_belief/rumor; other Ledger rows classify as L3 and are excluded from supplemental lexical/vector retrieval.
+- [x] Final generation materialization repeats the current Ledger classification check and verifies W5 for writing candidates, in addition to current ACL/Source Policy and lifecycle checks.
+- [x] Sidecar sync now relabels existing vector rows when only the context-lane metadata changes, without re-embedding unchanged text/policy.
+- [x] Regression tests cover L3 Canon exclusion, L4 knowledge retrieval, W5 writing retrieval and sidecar metadata relabeling.
+
+**Why this boundary:** L3 Canon/INIT is selected deterministically by context relevance and authority; treating it as a generic search hit could duplicate or reorder authoritative facts. L5 summaries have their own accepted-draft/content-hash and taint/POV safeguards; substituting arbitrary prose/notes would blur summary semantics and weaken that contract. W5 already denotes low-priority supplemental writing retrieval, so using it preserves the existing writing-context precedence instead of inventing a second L5 meaning.
+
+Exact-head CI for this correction is pending. Keep Hybrid Memory PARTIAL / experimental until the new tests and remaining source-revocation/placement/concurrency gates pass.
