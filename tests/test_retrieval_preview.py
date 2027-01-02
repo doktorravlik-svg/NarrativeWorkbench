@@ -311,6 +311,129 @@ class RetrievalGenerationContextTests(unittest.TestCase):
         self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
         self.assertFalse(meta.get("injected"))
 
+    def test_generation_retrieval_rechecks_chapter_accepted_pointer_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        self._seed_accepted_scene_draft()
+        chapter = self.a.create_draft(
+            "b1", "chapter", "chapter1",
+            "Chapter-only cobalt cipher is hidden beneath the observatory.",
+            self.a.get_state_version("b1"))
+        self.a.accept_draft(
+            "b1", "chapter", "chapter1", chapter["draft_uid"],
+            self.a.get_state_version("b1"))
+        policy = self.a.inspect_source_policy("b1", "chapter_draft", chapter["draft_uid"])
+        self.a.set_source_policy(
+            "b1", "chapter_draft", chapter["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["hero"], actor="test",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_clear_chapter_pointer(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.assertTrue(any(x.get("source_uid") == chapter["draft_uid"] for x in preview["results"]))
+            revision = preview["source_state_version"]
+            self.a.db.conn.execute(
+                "UPDATE writing_object_state SET accepted_draft_uid=NULL "
+                "WHERE branch_uid='b1' AND object_type='chapter' AND object_uid='chapter1'")
+            self.a.db.conn.execute(
+                "UPDATE branches SET state_version=? WHERE branch_uid='b1'", (revision,))
+            self.a.db.conn.commit()
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_clear_chapter_pointer):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="cobalt cipher", generation_mode="Novel",
+                pov_char="hero")
+        self.assertIsNone(text)
+        self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
+        self.assertFalse(meta.get("injected"))
+
+    def test_generation_retrieval_rechecks_freeform_accepted_pointer_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        doc = self.a.create_freeform_document("b1", title="Research notes", document_uid="freeform1")
+        draft = self.a.create_freeform_draft(
+            "b1", "freeform1",
+            "Freeform-only obsidian compass is stored in the northern archive.",
+            self.a.get_state_version("b1"))
+        self.a.accept_freeform_draft(
+            "b1", "freeform1", draft["draft_uid"], self.a.get_state_version("b1"))
+        policy = self.a.inspect_source_policy("b1", "freeform_draft", draft["draft_uid"])
+        self.a.set_source_policy(
+            "b1", "freeform_draft", draft["draft_uid"], visibility="character",
+            epistemic_role="character_belief", known_by=["hero"], actor="test",
+            expected_revision=0, expected_source_hash=policy["source_hash"])
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_clear_freeform_pointer(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.assertTrue(any(x.get("source_uid") == draft["draft_uid"] for x in preview["results"]))
+            revision = preview["source_state_version"]
+            self.a.db.conn.execute(
+                "UPDATE writing_freeform_state SET accepted_draft_uid=NULL "
+                "WHERE branch_uid='b1' AND document_uid='freeform1'")
+            self.a.db.conn.execute(
+                "UPDATE branches SET state_version=? WHERE branch_uid='b1'", (revision,))
+            self.a.db.conn.commit()
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_clear_freeform_pointer):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="obsidian compass", generation_mode="Novel",
+                pov_char="hero")
+        self.assertIsNone(text)
+        self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
+        self.assertFalse(meta.get("injected"))
+
+    def test_generation_retrieval_fences_cross_connection_branch_change(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        db_path = handle.name
+        handle.close()
+        first = Adapter(db_path, REGISTRY)
+        second = None
+        try:
+            _seed(first)
+            first.db.conn.execute(
+                "INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                ("p1", "story-1", "Project", "", "{}", 1, 1))
+            first.db.conn.commit()
+            second = Adapter(db_path, REGISTRY)
+            first.db.conn.execute(
+                "UPDATE writing_projects SET metadata=? WHERE project_uid='p1'",
+                (json.dumps({"retrieval_mode": "auto", "retrieval_strict_pov": True}),))
+            first.db.conn.commit()
+            original = orchestrator.preview_retrieval
+
+            def preview_then_mutate_from_second_connection(*args, **kwargs):
+                preview = original(*args, **kwargs)
+                second.db.conn.execute(
+                    "UPDATE branches SET state_version=state_version+1 WHERE branch_uid='b1'")
+                second.db.conn.commit()
+                return preview
+
+            with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_mutate_from_second_connection):
+                text, meta = orchestrator.build_generation_retrieval_context(
+                    first, branch_uid="b1", query="lantern", generation_mode="Novel")
+            self.assertIsNone(text)
+            self.assertEqual(meta.get("final_materialization"), "stale_branch_revision")
+            self.assertFalse(meta.get("injected"))
+        finally:
+            if second is not None:
+                second.close()
+            first.close()
+            try:
+                os.unlink(db_path)
+            except OSError:
+                pass
+
     def test_generation_retrieval_rechecks_scene_accepted_pointer_after_preview(self):
         from unittest.mock import patch
         import novelforge_runtime.retrieval_orchestrator as orchestrator
