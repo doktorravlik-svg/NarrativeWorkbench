@@ -263,21 +263,28 @@ export function createCorkboardFeature(deps) {
   }
 
   function bindObjectContextMenu(board) {
-    board.addEventListener("contextmenu", event => {
+    if (objectMenuSurfaceCleanup) objectMenuSurfaceCleanup();
+    const onContextMenu = event => {
       const card = event.target.closest?.("[data-cork-scene]");
       if (!card || !board.contains(card)) return;
       event.preventDefault();
       event.stopPropagation();
       openObjectMenu(card, event.clientX, event.clientY);
-    });
-    board.addEventListener("keydown", event => {
+    };
+    const onCardKeyDown = event => {
       if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
       const card = event.target.closest?.("[data-cork-scene]");
       if (!card || !board.contains(card)) return;
       event.preventDefault();
       const rect = card.getBoundingClientRect();
       openObjectMenu(card, rect.left + Math.min(24, rect.width / 2), rect.top + Math.min(24, rect.height / 2), event.target);
-    });
+    };
+    board.addEventListener("contextmenu", onContextMenu);
+    board.addEventListener("keydown", onCardKeyDown);
+    objectMenuSurfaceCleanup = () => {
+      board.removeEventListener("contextmenu", onContextMenu);
+      board.removeEventListener("keydown", onCardKeyDown);
+    };
   }
 
   function bindCardButtons(board) {
@@ -389,17 +396,29 @@ export function createCorkboardFeature(deps) {
   }
 
   function bind() {
+    boundControlCleanup?.();
     const scopeSelect = $("corkboardScope");
-    if (scopeSelect) scopeSelect.addEventListener("change", () => { void loadCorkboard(); });
     const refresh = $("refreshCorkboard");
-    if (refresh) refresh.addEventListener("click", () => { void loadCorkboard(); });
+    const onScopeChange = () => { void loadCorkboard(); };
+    const onRefresh = () => { void loadCorkboard(); };
+    if (scopeSelect) scopeSelect.addEventListener("change", onScopeChange);
+    if (refresh) refresh.addEventListener("click", onRefresh);
+    const board = $("corkboardBoard");
+    if (board) bindObjectContextMenu(board);
+    boundControlCleanup = () => {
+      if (scopeSelect) scopeSelect.removeEventListener("change", onScopeChange);
+      if (refresh) refresh.removeEventListener("click", onRefresh);
+    };
   }
 
   function destroy() {
     closeObjectMenu(false);
+    objectMenuSurfaceCleanup?.();
+    objectMenuSurfaceCleanup = null;
+    boundControlCleanup?.();
+    boundControlCleanup = null;
     destroySortables();
-    const board = $("corkboardBoard");
-    if (board) { board.replaceWith(board.cloneNode(false)); }
+    $("corkboardBoard")?.replaceChildren();
   }
 
   return { loadCorkboard, bind, destroy };
