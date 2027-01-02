@@ -2005,6 +2005,69 @@ os._exit(93)
 
 
 
+    def test_manual_queue_run_fails_closed_without_stranding_a_fake_lease(self):
+        draft = self.accepted_scene("Accepted source for dispatch boundary.")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc1", draft["draft_uid"],
+            self.adapter.get_state_version("b1"), summary_kind="detailed")
+        before = dict(self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        from novelforge_runtime.web_maintenance import handle_memory_queue_run_post
+        class Handler:
+            response = None
+            def _send(self, status, payload):
+                self.response = (status, payload)
+        handler = Handler()
+        handle_memory_queue_run_post(handler, self.adapter, {
+            "branch_uid": "b1", "task_type": "generate_summary", "batch": 10,
+        })
+        self.assertEqual(handler.response[0], 503)
+        self.assertFalse(handler.response[1]["dispatch_available"])
+        self.assertEqual(handler.response[1]["dispatched"], 0)
+        after = dict(self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        self.assertEqual(after, before)
+        self.assertEqual(after["status"], "pending")
+        self.assertIsNone(after["lease_token"])
+
+    def test_runner_status_reports_no_worker_and_counts_chapter_synopsis_tasks(self):
+        first = self.accepted_scene("First accepted prose.")
+        self._add_second_accepted_scene()
+        self.adapter.set_chapter_synopsis_dispatch(True, profile_version="runner-test-1")
+        from unittest.mock import patch
+        config = {"id":"test-provider","type":"openai_compatible","model":"test-model",
+                  "base_url":"http://localhost:1234/v1","sampling_mode":"profile",
+                  "sampling_overrides":{},"system_prompt_lang":"en","chat_path":"/chat/completions",
+                  "models_path":"/models","reasoning":False,"capabilities":{}}
+        self._put_scene_summary("sc1", first, "First summary.")
+        second_uid = self.adapter.db.query(
+            "SELECT accepted_draft_uid FROM writing_object_state "
+            "WHERE branch_uid='b1' AND object_type='scene' AND object_uid='sc2'")[0]["accepted_draft_uid"]
+        second_hash = self.adapter.db.query(
+            "SELECT content_hash FROM writing_scene_drafts WHERE draft_uid=?",
+            (second_uid,))[0]["content_hash"]
+        with patch("novelforge_runtime.providers.load_provider_config", return_value=config):
+            self.adapter.put_summary_projection(
+                "b1", "scene", "sc2", "detailed", second_uid, second_hash,
+                self.adapter.get_state_version("b1"), "Second summary.")
+        from novelforge_runtime.web_maintenance import handle_memory_queue_runner_get
+        class Handler:
+            response = None
+            def _send(self, status, payload):
+                self.response = (status, payload)
+        handler = Handler()
+        handle_memory_queue_runner_get(handler, self.adapter, {"branch_uid": ["b1"]})
+        self.assertEqual(handler.response[0], 200)
+        payload = handler.response[1]
+        self.assertFalse(payload["dispatch_available"])
+        self.assertEqual(payload["worker_state"], "not_connected")
+        self.assertTrue(payload["dispatch"]["enabled"])
+        self.assertEqual(
+            payload["counts"].get(self.adapter.MEMORY_TASK_CHAPTER_SYNOPSIS + ":pending"), 1)
+
+
 class RollupReconciliationBoundaryTests(unittest.TestCase):
     """Contract-level tests independent of provider configuration and wall time."""
 
@@ -2049,48 +2112,6 @@ class RollupReconciliationBoundaryTests(unittest.TestCase):
         api.db.rollback.assert_not_called()
 
 
-    def test_manual_queue_run_fails_closed_without_stranding_a_fake_lease(self):
-        draft = self.accepted_scene("Accepted source for dispatch boundary.")
-        queued = self.adapter.enqueue_summary_generation(
-            "b1", "scene", "sc1", draft["draft_uid"],
-            self.adapter.get_state_version("b1"), summary_kind="detailed")
-        before = dict(self.adapter.db.query(
-            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
-            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
-        from novelforge_runtime.web_maintenance import handle_memory_queue_run_post
-        class Handler:
-            response = None
-            def _send(self, status, payload):
-                self.response = (status, payload)
-        handler = Handler()
-        handle_memory_queue_run_post(handler, self.adapter, {
-            "branch_uid": "b1", "task_type": "generate_summary", "batch": 10,
-        })
-        self.assertEqual(handler.response[0], 503)
-        self.assertFalse(handler.response[1]["dispatch_available"])
-        self.assertEqual(handler.response[1]["dispatched"], 0)
-        after = dict(self.adapter.db.query(
-            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
-            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
-        self.assertEqual(after, before)
-        self.assertEqual(after["status"], "pending")
-        self.assertIsNone(after["lease_token"])
-
-
-    def test_runner_status_reports_no_worker_and_includes_chapter_synopsis_tasks(self):
-        from novelforge_runtime.web_maintenance import handle_memory_queue_runner_get
-        class Handler:
-            response = None
-            def _send(self, status, payload):
-                self.response = (status, payload)
-        handler = Handler()
-        handle_memory_queue_runner_get(handler, self.adapter, {"branch_uid": ["b1"]})
-        self.assertEqual(handler.response[0], 200)
-        payload = handler.response[1]
-        self.assertFalse(payload["dispatch_available"])
-        self.assertEqual(payload["worker_state"], "not_connected")
-        self.assertIn("dispatch", payload)
-        self.assertIn("generate_chapter_summary_rollup:pending", payload["counts"]) if False else None
 
 
 if __name__ == "__main__":
