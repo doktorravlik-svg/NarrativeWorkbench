@@ -1956,3 +1956,11 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Identified two high-value extension surfaces: Navigator hierarchy nodes and Corkboard scene cards. Both already expose authoritative UI commands that a context menu must delegate to rather than reimplement.
 - [x] Recorded Candidate, Lore and Quick Idea Inbox as P2 follow-up surfaces requiring an action/precondition audit before adding menu items.
 - [ ] No object context menu has been implemented in this audit. No menu feature or UI workflow is marked complete. See `PLANUI.md` UI-6 for the proposed action matrix, safety rules and acceptance tests.
+
+
+## UI-3.1 Feature Registry registration graph audit — 2027-01-02
+
+- [x] Added static app.js registration graph assertions for duplicate names, unknown dependencies and missing explicit activation paths (`tests/test_authoring_ui_js.py`).
+- [x] Added Node regression for cascade teardown failure, documenting truthful partial states when a dependent destroy() throws (`tests/test_feature_registry.mjs`).
+- [x] Audited Navigator/Corkboard context-menu extension points: existing object IDs and command handlers can be reused without parallel mutation logic.
+- [ ] Expanded tests and exact-HEAD CI are not yet run. Per-feature destroy/rebind matrix and object context menu implementation remain open; see PLANUI.md UI-3.1 and UI-6.1.
