@@ -842,3 +842,22 @@ Still open (do not mark complete):
 - [x] Added a source regression to check key presence in all eight dictionaries and prevent non-English entries from silently copying English.
 - [ ] Exact-HEAD CI for this locale/test change is pending; browser language switching and accessibility acceptance remain NOT RUN.
 - This closes the missing-string implementation only; it does not close the broader manual locale/UI acceptance gate.
+
+
+
+## Backend/P0-P1 reconciliation against PLAN4 — 2027-01-02
+
+The 2026-12-30 baseline and its older checkbox lists are not the current source of truth. The later 2027-01-01 exact-code re-audit in PLAN4.md is authoritative for backend implementation status. The following rows must not be restarted as if they were still absent:
+
+- [x] Schema/runtime is 0.2.11 (not the 0.2.8/0.2.10 labels repeated in older parts of this snapshot); latest exact-HEAD CI on 2027-01-02 also passed after subsequent UI source work.
+- [x] Scene permanent-delete path is implemented with complete inventory, dependency blockers, stale-preview fencing, idempotent receipts and HTTP route coverage. This supersedes the older preview-only statement in the 2026-12-30 baseline. Do not infer that permanent delete should be exposed as an unguarded context-menu action.
+- [x] Branch-local scene/book archive-restore, queue cancellation and late-worker-result fencing have extensive regression coverage; WAL process-kill recovery and Windows cross-process storage tests are implemented and passed in the 2027-01-01 exact-code CI run #8747.
+- [x] Impact Graph backend and its current HTTP preview surfaces are implemented. Further upstream/downstream graph expansion, stress measurements and remaining UI completeness are separate work, not a missing base implementation.
+- [~] Cross-branch move/rollback and complete shared-vs-branch-local placement fault matrix remain PARTIAL.
+- [~] Chapter Synopsis worker and provider pin/safe-runner pieces exist; continuous production auto-dispatch and full live-provider acceptance remain PARTIAL / NOT RUN. Do not equate the worker implementation with default-on production dispatch.
+- [~] Hybrid Memory remains PARTIAL: final prompt materialization still needs a fresh canonical source read with current ACL, POV, branch, lifecycle and revision checks in the same snapshot immediately before prompt assembly.
+- [!] Module-context generation wiring conflicts with the advisory-only/no-runtime-wiring decision in docs/MODULE_CONTEXT_INJECTION_DESIGN.md. Keep BLOCKED pending an explicit contract reconciliation; do not silently treat runtime wiring as approved.
+- [ ] Native SillyTavern World Info browser-extension/provider-wire acceptance and live KoboldCPP acceptance remain NOT RUN even though the pinned ST 1.20.1 native plugin-loader smoke passed in CI.
+- [ ] User-local Windows BAT / installed-browser / disposable ST operator acceptance remains NOT RUN.
+
+Evidence: PLAN4.md “Final current-code verification — 2027-01-01” records exact code SHA 8929ea611e0bbedab71b7299166908a9df96c728 and CI run #8747 PASS for all three jobs. The current UI branch HEAD b759b10afd7a9f23d5b56a3241c497fba8f3dd12 also passed backend CI run #8989 / 53261886415. These two evidence points must not be conflated: #8747 is the 2027-01-01 full 101-step backend run; #8989 verifies the later exact HEAD with UI source changes.
