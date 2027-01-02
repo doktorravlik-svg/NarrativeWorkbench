@@ -581,11 +581,7 @@ class NovelForgeRuntime:
             return None
 
     def prepare_profile(self, *, preset_profile=None, profile_override=None, messages=None):
-        """Resolve provider sampling/reasoning dialects for every runtime call.
-
-        Returns a sanitized profile and a shallow-copied message list (the
-        reasoning trigger may append a suffix or prefill to the final message).
-        """
+        """Resolve provider sampling/reasoning dialects for every runtime call."""
         prepared_messages = [dict(item) for item in (messages or [])]
         effective_profile = dict(self.profile)
         if isinstance(preset_profile, dict) and preset_profile:
@@ -625,10 +621,9 @@ class NovelForgeRuntime:
                     prepared_messages.append({"role": "assistant", "content": "<think>\n</think>\n"})
             elif trigger == "budget":
                 effective_profile.pop("reasoning_effort", None)
-                default_budgets = {"none": 0, "minimal": 512, "low": 1024, "medium": 4096, "high": 16384, "xhigh": 32768}
-                effective_profile["thinking_budget"] = int(budget) if isinstance(budget, (int, float)) and not isinstance(budget, bool) else default_budgets.get(effort, 2048)
-        is_strict_api_reasoning = self.is_reasoning and trigger == "api_effort" and effort != "none"
-        if is_strict_api_reasoning:
+                defaults = {"none": 0, "minimal": 512, "low": 1024, "medium": 4096, "high": 16384, "xhigh": 32768}
+                effective_profile["thinking_budget"] = int(budget) if isinstance(budget, (int, float)) and not isinstance(budget, bool) else defaults.get(effort, 2048)
+        if self.is_reasoning and trigger == "api_effort" and effort != "none":
             for key in ("temperature", "top_p", "min_p", "top_k", "top_nsigma",
                         "adaptive_target", "rep_pen", "rep_pen_range",
                         "presence_penalty", "frequency_penalty", "dry_multiplier",
@@ -732,62 +727,74 @@ class NovelForgeRuntime:
             if not isinstance(narrative_settings, dict):
                 raise ValueError("narrative_settings must be an object")
             narrative_guidance = compose_narrative_guidance(**narrative_settings)
-            if         effective_profile, messages = self.prepare_profile(
+            if narrative_guidance:
+                system_parts.append(narrative_guidance)
+        # Author Voice Sample (Phase 4 backlog): static style anchor stored in
+        # project metadata, placed right after the Core prompt (before dynamic
+        # context blocks) so it does not invalidate the KV cache across scenes.
+        author_voice_sample = None
+        try:
+            author_voice_sample = resolve_author_voice_sample(self.adapter, branch_uid)
+        except ValueError as exc:
+            diagnostic("runtime_author_voice_sample_too_long",
+                       limit=AUTHOR_VOICE_SAMPLE_LIMIT, error=str(exc))
+        if author_voice_sample:
+            system_parts.insert(1, "[Author Voice Sample]\n" + author_voice_sample)
+        context_text = self._context_text(context)
+        if context_text:
+            system_parts.append(context_text)
+        retrieval_context_text = None
+        retrieval_context_meta = None
+        try:
+            retrieval_context_text, retrieval_context_meta = build_generation_retrieval_context(
+                self.adapter,
+                branch_uid=branch_uid,
+                query=prompt,
+                generation_mode=mode,
+                pov_char=pov_char,
+                participants=participants or [],
+            )
+        except Exception as exc:
+            diagnostic("runtime_retrieval_failed", error_type=type(exc).__name__, error=str(exc))
+            retrieval_context_text, retrieval_context_meta = None, None
+        if retrieval_context_text:
+            system_parts.append(retrieval_context_text)
+            diagnostic("runtime_retrieval_injected",
+                       mode=(retrieval_context_meta or {}).get("effective_mode"),
+                       results_count=(retrieval_context_meta or {}).get("results_count"),
+                       estimated_tokens=(retrieval_context_meta or {}).get("estimated_tokens"),
+                       degraded=(retrieval_context_meta or {}).get("degraded"))
+        # Module policy remains advisory-only by explicit product decision.
+        # Do not inject module context or block generation until that contract is approved.
+        if output_lang:
+            system_parts.append(output_language_directive(output_lang))
+        # A single leading system message keeps strict Jinja chat templates
+        # (Gemma 3/4, Mistral, etc.) that expect at most one system block happy.
+        messages = [
+            {"role": "system", "content": "\n\n".join(system_parts)},
+            {"role": "user", "content": prompt + steering_suffix},
+        ]
+        # Author's Note (Phase 6 slice 5): SillyTavern-style standing author
+        # instruction stored on the writing object. A system-role note is
+        # merged into the FIRST system message so the conversation keeps a
+        # single leading system block; templates that forbid a system message
+        # after the user turn (Gemma 3/4, Mistral, etc.) would otherwise
+        # fail to render. Non-system roles (if ever set) are appended as-is.
+        author_note = resolve_author_note_for_generation(
+            self.adapter, branch_uid, target_type, target_uid, mode)
+        apply_author_note(messages, author_note)
+
+        swipe_uid = request_uid + ":swipe:1"
+        chat_options = {"stream": stream, "on_update": on_update}
+        if cancel_event is not None:
+            chat_options["cancel_event"] = cancel_event
+        if cancel_event is not None and cancel_event.is_set():
+            diagnostic("runtime_generation_cancelled", stage="before_provider", cancelled=True)
+            raise GenerationCancelled("generation cancelled before provider request")
+        chat_options["request_uid"] = request_uid
+        effective_profile, messages = self.prepare_profile(
             preset_profile=preset_profile, profile_override=profile_override,
             messages=messages)
-             raise ValueError("profile_override must be an object")
-            allowed_profile_fields = set(effective_profile) | PROFILE_OVERRIDE_KEYS
-            unknown_profile_fields = set(profile_override) - allowed_profile_fields
-            if unknown_profile_fields:
-                raise ValueError("unsupported profile override fields: " + ", ".join(sorted(unknown_profile_fields)))
-            effective_profile.update(profile_override)
-        # 2026 inference standards: translate the selected reasoning dialect/trigger
-        # (api_effort / template_kwargs / slash_think / tag_think / budget) for the
-        # specific engine/model, and strip sampling ONLY for strict API reasoning
-        # (o1/o3/R1) on the api_effort dialect with reasoning enabled. Local
-        # dialects may carry sampling alongside their own think mechanism.
-        if "reasoning_control" in effective_profile:
-            rc = effective_profile.pop("reasoning_control")
-            if rc == "off":
-                effective_profile["reasoning_effort"] = "none"
-            elif rc in ("minimal", "low", "medium", "high", "xhigh"):
-                effective_profile["reasoning_effort"] = rc
-        effort = effective_profile.get("reasoning_effort")
-        trigger = effective_profile.pop("reasoning_trigger", "api_effort")
-        budget = effective_profile.pop("thinking_budget", None)
-        if effort is not None:
-            if trigger == "template_kwargs":
-                # LM Studio / vLLM / llama.cpp Jinja templates (Qwen 3, Gemma 4)
-                effective_profile.pop("reasoning_effort", None)
-                effective_profile["chat_template_kwargs"] = {"enable_thinking": effort != "none"}
-            elif trigger == "slash_think":
-                # Prompt triggers Qwen 3 / ChatML (/think vs /no_think)
-                effective_profile.pop("reasoning_effort", None)
-                tag = " /no_think" if effort == "none" else " /think"
-                if messages and messages[-1]["role"] == "user":
-                    messages[-1]["content"] = messages[-1]["content"].rstrip() + tag
-            elif trigger == "tag_think":
-                # XML prefill for DeepSeek / Gemma 4 / KoboldCPP when disabling
-                effective_profile.pop("reasoning_effort", None)
-                if effort == "none":
-                    messages.append({"role": "assistant", "content": "<think>\n</think>\n"})
-            elif trigger == "budget":
-                # Token budget (Anthropic Claude / Google Gemini / llama.cpp)
-                effective_profile.pop("reasoning_effort", None)
-                default_budgets = {"none": 0, "minimal": 512, "low": 1024, "medium": 4096, "high": 16384, "xhigh": 32768}
-                effective_profile["thinking_budget"] = int(budget) if isinstance(budget, (int, float)) else default_budgets.get(effort, 2048)
-        is_strict_api_reasoning = self.is_reasoning and trigger == "api_effort" and effort != "none"
-        if is_strict_api_reasoning:
-            # Strict reasoning endpoints reject sampling knobs with HTTP 400;
-            # drop them (but keep max_tokens/thinking_budget/chat_template_kwargs)
-            # so the request is accepted.
-            for _key in ("temperature", "top_p", "min_p", "top_k", "top_nsigma",
-                         "adaptive_target", "rep_pen", "rep_pen_range",
-                         "presence_penalty", "frequency_penalty",
-                         "dry_multiplier", "dry_base", "dry_allowed_length",
-                         "dry_penalty_last_n", "xtc_threshold", "xtc_probability",
-                         "dynatemp_range", "dynatemp_exponent"):
-                effective_profile.pop(_key, None)
         # Observe only actual provider-backed tasks; invalid input and preflight
         # failures must not degrade provider health. Retries belong to one task.
         observer_started = time.monotonic()
