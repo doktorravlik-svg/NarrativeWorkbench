@@ -1095,5 +1095,5 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     });
   }
 
-  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, loadQuickIdeas, selectDocument, renderTarget, renderBreadcrumb, requestMove, moveLoc };
+  return { loadBranches, loadHierarchy, addHierarchy, selectHierarchyTarget, selectSiblingScene, findSiblingSceneUid, siblingSceneBoundary, loadDocuments, loadQuickIdeas, selectDocument, renderTarget, renderBreadcrumb, requestMove, moveLoc, openMoveMenu };
 }
