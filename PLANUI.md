@@ -278,3 +278,13 @@ CI PASS не заменяет локальную проверку в устан�
 **Reconciled older UI checkboxes:** UI-0's DB footer REGRESSION and UI-1's “awaiting CI” wording describe the initial baseline, not current code; current implementation is recorded above. UI-3.1's “expanded tests not yet run” is superseded by exact-HEAD backend CI PASS, but its per-feature lifecycle gap remains. UI-6's earlier “Navigator/Corkboard menus not implemented” statements are historical and superseded by UI-6.3/UI-6.5. Historical entries are retained; do not reinterpret them as current status.
 
 **Next UI implementation package:** complete the per-feature lifecycle/listener ownership matrix (bind → destroy → bind → repeated activate) for registered features with real destroy contracts; add regression tests only for concrete defects found. Then run the separate Playwright visual workflow and record RU/UK/EN, keyboard, responsive and high-contrast results independently.
+
+
+
+## UI-6.6. Navigator context-menu locale completion — 2027-01-02
+
+- [x] Added the missing Navigator context-menu strings: object menu accessible label, Open / select, stale-context notice, and stale Move dialog notice.
+- [x] Added translated values in all eight UI dictionaries: en, ru, uk, de, fr, ja, ko, zh. Existing Navigator move and lifecycle keys are reused.
+- [x] Added a source regression requiring all four keys in all eight dictionaries and requiring non-English values to differ from English.
+- [ ] Exact-HEAD CI for locale JSON parsing, i18n parity and the new source regression is pending. Browser language-switch / screen-reader acceptance remains NOT RUN.
+- Status: IMPLEMENTED / CI PENDING. Do not yet mark localization acceptance DONE.
