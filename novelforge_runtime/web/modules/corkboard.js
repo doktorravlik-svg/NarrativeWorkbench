@@ -167,6 +167,105 @@ export function createCorkboardFeature(deps) {
     return ok;
   }
 
+  let objectMenu = null;
+  let objectMenuContext = null;
+  let objectMenuReturnFocus = null;
+  let objectMenuCleanup = null;
+
+  function closeObjectMenu(restoreFocus = true) {
+    if (objectMenuCleanup) objectMenuCleanup();
+    objectMenuCleanup = null;
+    objectMenu?.remove();
+    objectMenu = null;
+    objectMenuContext = null;
+    if (restoreFocus && objectMenuReturnFocus?.isConnected) objectMenuReturnFocus.focus({ preventScroll: true });
+    objectMenuReturnFocus = null;
+  }
+
+  function currentSceneContext(sceneUid, chapterUid, branchUid) {
+    const current = captureNavigationContext(state);
+    if (!current || current.branch !== branchUid || state.branch !== branchUid) return false;
+    const scenes = state.hierarchyCache?.scenes;
+    return Array.isArray(scenes) && scenes.some(scene => scene.scene_uid === sceneUid && scene.chapter_uid === chapterUid);
+  }
+
+  function openObjectMenu(card, x, y, returnFocus = null) {
+    const sceneUid = card?.dataset?.corkScene;
+    const chapterUid = card?.dataset?.corkChapter;
+    const context = captureNavigationContext(state);
+    if (!sceneUid || !chapterUid || !context?.branch || !currentSceneContext(sceneUid, chapterUid, context.branch)) return;
+    closeObjectMenu(false);
+    const menu = el("div", "nf-object-context-menu");
+    menu.id = "nfCorkboardContextMenu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", t("app.writingViews.corkboard.sceneActions", "Scene actions"));
+    const addAction = (label, action) => {
+      const button = el("button", "secondary", label);
+      button.type = "button";
+      button.setAttribute("role", "menuitem");
+      button.addEventListener("click", () => {
+        const saved = objectMenuContext;
+        closeObjectMenu(false);
+        if (!saved || !currentSceneContext(saved.sceneUid, saved.chapterUid, saved.branchUid)) {
+          setStatus(t("app.writingViews.corkboard.staleContext", "Scene or branch changed. Reopen the menu."), true);
+          return;
+        }
+        if (action === "open") {
+          void Promise.resolve(deps.openScene(saved.sceneUid)).then(() => deps.showEditor?.())
+            .catch(error => setStatus(error?.message || String(error), true));
+        } else if (action === "move") {
+          if (typeof deps.openMoveMenu === "function") void deps.openMoveMenu("scene", saved.sceneUid);
+          else setStatus(t("navigator.move.unavailable", "Move menu unavailable"), true);
+        }
+      });
+      menu.append(button);
+    };
+    addAction(t("common.openScene", "Open scene"), "open");
+    addAction(t("navigator.move.moveTo", "Move to…"), "move");
+    document.body.append(menu);
+    objectMenu = menu;
+    objectMenuContext = { sceneUid, chapterUid, branchUid: context.branch };
+    objectMenuReturnFocus = returnFocus;
+    const left = Math.max(8, Math.min(x, window.innerWidth - 220));
+    const top = Math.max(8, Math.min(y, window.innerHeight - 110));
+    menu.style.position = "fixed";
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+    const onKey = event => { if (event.key === "Escape") { event.preventDefault(); closeObjectMenu(); } };
+    const onPointer = event => { if (objectMenu && !objectMenu.contains(event.target)) closeObjectMenu(false); };
+    const onScroll = () => closeObjectMenu(false);
+    const onBlur = () => closeObjectMenu(false);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("scroll", onScroll, true);
+    window.addEventListener("blur", onBlur);
+    objectMenuCleanup = () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("blur", onBlur);
+    };
+    menu.querySelector("[role=menuitem]")?.focus();
+  }
+
+  function bindObjectContextMenu(board) {
+    board.addEventListener("contextmenu", event => {
+      const card = event.target.closest?.("[data-cork-scene]");
+      if (!card || !board.contains(card)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openObjectMenu(card, event.clientX, event.clientY);
+    });
+    board.addEventListener("keydown", event => {
+      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+      const card = event.target.closest?.("[data-cork-scene]");
+      if (!card || !board.contains(card)) return;
+      event.preventDefault();
+      const rect = card.getBoundingClientRect();
+      openObjectMenu(card, rect.left + Math.min(24, rect.width / 2), rect.top + Math.min(24, rect.height / 2), event.target);
+    });
+  }
+
   function bindCardButtons(board) {
     board.querySelectorAll("[data-cork-open]").forEach(b => {
       b.addEventListener("click", () => {
@@ -261,6 +360,7 @@ export function createCorkboardFeature(deps) {
         board.append(section);
       });
       bindCardButtons(board);
+      bindObjectContextMenu(board);
       const ctor = await ensureSortable();
       if (!isNavigationContextCurrent(state, context)) return;
       if (ctor) attachSortable(board);
@@ -281,6 +381,13 @@ export function createCorkboardFeature(deps) {
     if (refresh) refresh.addEventListener("click", () => { void loadCorkboard(); });
   }
 
-  return { loadCorkboard, bind };
+  function destroy() {
+    closeObjectMenu(false);
+    destroySortables();
+    const board = $("corkboardBoard");
+    if (board) { board.replaceWith(board.cloneNode(false)); }
+  }
+
+  return { loadCorkboard, bind, destroy };
 }
 
