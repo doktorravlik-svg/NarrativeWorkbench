@@ -372,3 +372,9 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 #navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible{
   outline:2px solid var(--accent);outline-offset:3px;border-radius:4px;
 }
+
+/* Export and Import are substantial workflows, not permanent Navigator chrome. */
+#navigatorPane #exportPanel > summary.nav-collapsible-summary,
+#navigatorPane #importPanel > summary.nav-collapsible-summary{min-height:32px}
+#navigatorPane #exportPanel[open] > summary.nav-collapsible-summary,
+#navigatorPane #importPanel[open] > summary.nav-collapsible-summary{margin-bottom:8px}
