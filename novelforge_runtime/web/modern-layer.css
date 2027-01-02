@@ -240,3 +240,64 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
   .settings-capability-row { align-items: flex-start; flex-direction: column; }
   .settings-capability-row .pill { max-width: 100%; text-align: left; }
 }
+
+
+/* ---------- UI-2: compact, bounded side-panel navigation ---------- */
+/* Keep the five existing Inspector controllers and their tab semantics;
+   present them as a compact two-column switcher instead of a wrapped ribbon. */
+#inspectorPane .inspector-tabs{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:5px;
+  padding:6px 0 8px;
+  border-bottom:1px solid var(--line);
+}
+#inspectorPane .inspector-tabs button{
+  width:100%;
+  min-width:0;
+  min-height:34px;
+  padding:5px 7px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  line-height:1.2;
+}
+#inspectorPane .inspector-tabs button:last-child:nth-child(odd){grid-column:1/-1}
+#navigatorPane .nav-tabs{
+  position:sticky;
+  top:0;
+  z-index:13;
+  padding:5px 0 7px;
+  margin:0;
+  background:var(--panel);
+}
+#navigatorPane #branches,
+#navigatorPane #hierarchy,
+#navigatorPane #documents,
+#navigatorPane #loreList{
+  min-width:0;
+  max-height:clamp(120px,32vh,360px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#navigatorPane .panel{min-width:0}
+#inspectorPane .inspector-panel.active{
+  min-height:0;
+  align-content:start;
+}
+#inspectorPane .inspector-panel .item-list,
+#inspectorPane .inspector-panel .draft-list{
+  min-width:0;
+  max-height:min(42vh,420px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+@media(max-width:360px){
+  #inspectorPane .inspector-tabs{grid-template-columns:minmax(0,1fr)}
+  #inspectorPane .inspector-tabs button:last-child:nth-child(odd){grid-column:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  #inspectorPane .inspector-tabs button{scroll-behavior:auto}
+}
