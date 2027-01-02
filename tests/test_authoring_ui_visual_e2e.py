@@ -1181,10 +1181,13 @@ class NovelForgeVisualE2E(unittest.TestCase):
                   return !!button && typeof button.onclick === 'function';
                 }""")
             except Exception as exc:
+                feature_preferences = page.evaluate(
+                    "localStorage.getItem('nf_feature_preferences_v1')"
+                )
                 self.fail(
                     "Lore feature did not bind its audit button. "
                     f"diagnostics={diagnostics!r}; "
-                    f"feature_preferences={page.evaluate(\"localStorage.getItem('nf_feature_preferences_v1')\")!r}; "
+                    f"feature_preferences={feature_preferences!r}; "
                     f"wait={exc}"
                 )
             # Trigger the actual bound DOM handler after checking that the Lore
