@@ -1684,3 +1684,13 @@ for _lang in ("en", "ru", "uk"):
     _ui3_locale = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (_lang + ".json")).read_text(encoding="utf-8"))
     _ui3_groups = _ui3_locale.get("inspector", {}).get("groups", {})
     assert all(str(_ui3_groups.get(_key, "")).strip() for _key in ("scene", "materials", "checks", "more")), f"{_lang}.json must localize all four Inspector groups"
+
+
+# --- UI-2 Navigator long-form section compaction ---
+_ui2_html = (ROOT / "novelforge_runtime" / "web" / "index.html").read_text(encoding="utf-8")
+_ui2_modern_css = (ROOT / "novelforge_runtime" / "web" / "modern-layer.css").read_text(encoding="utf-8")
+assert '<details class="panel stack nav-collapsible" id="quickIdeaInboxPanel">' in _ui2_html, "Quick Idea Inbox must be collapsible to avoid dominating Navigator height"
+assert '<summary class="nav-collapsible-summary">' in _ui2_html and 'data-i18n="navigator.quickIdeaInbox.title"' in _ui2_html, "Quick Idea Inbox collapse control must retain its localized title"
+for _control_id in ("quickIdeaTitle", "quickIdeaCategory", "quickIdeaContent", "captureQuickIdea", "quickIdeaSceneUid", "quickIdeaSearch", "quickIdeaList"):
+    assert f'id="{_control_id}"' in _ui2_html, f"Collapsing Quick Idea Inbox must preserve control #{_control_id}"
+assert '#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible' in _ui2_modern_css, "Navigator collapsible sections must retain visible keyboard focus"
