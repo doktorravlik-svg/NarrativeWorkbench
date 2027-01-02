@@ -929,3 +929,16 @@ A code-to-design audit found that the original retrieval map conflated two names
 **Why this boundary:** L3 Canon/INIT is selected deterministically by context relevance and authority; treating it as a generic search hit could duplicate or reorder authoritative facts. L5 summaries have their own accepted-draft/content-hash and taint/POV safeguards; substituting arbitrary prose/notes would blur summary semantics and weaken that contract. W5 already denotes low-priority supplemental writing retrieval, so using it preserves the existing writing-context precedence instead of inventing a second L5 meaning.
 
 Exact-head CI for this correction is pending. Keep Hybrid Memory PARTIAL / experimental until the new tests and remaining source-revocation/placement/concurrency gates pass.
+
+### Module Context advisory-only decision enforcement — 2027-01-02
+
+A second source audit found that Runtime.generate() still called build_generation_module_context() and appended its output, despite the recorded 2026-12-30 decision to keep module_policy advisory-only. The design document explicitly said this was not approval. This was a real code/design mismatch, not merely stale documentation.
+
+- [x] Removed the unapproved builder import/call and prompt append from novelforge_runtime/runtime.py. Runtime.generate no longer reads module preferences for generation context and does not block on missing_required.
+- [x] Kept preview_module_context and /api/module-policy/context-preview as read-only advisory inspection; the helper is not a runtime injection path.
+- [x] Added tests/test_standalone_runtime.py regression proving Runtime.generate does not invoke the module-context builder and does not add [Module Context] to the system prompt.
+- [x] Updated docs/MODULE_CONTEXT_INJECTION_DESIGN.md and PLAN4.md status to reflect enforced advisory-only behavior.
+
+**Why:** module context is auxiliary and may summarize continuity, events, facts or graph data. Without a separately approved ordering, token budget, mode/POV contract and clear provenance, it could duplicate the primary context or disclose author-only/off-POV information. The recorded user decision therefore keeps it as preview-only; do not re-enable prompt injection or missing_required generation blocking without a new explicit decision.
+
+Exact-HEAD CI for the removal and regression test is pending.
