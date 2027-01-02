@@ -169,8 +169,8 @@ assert "aaPopoverFallback" in _app_js and 'typeof pop.showPopover === "function"
 html += "\\n" + "\\n".join(scripts)  # Include imported modules for static behavior assertions
 assert 'id="workspace"' in html and 'id="navigatorPane"' in html and 'id="writingPane"' in html and 'id="inspectorPane"' in html, "Authoring Desk must expose the three-pane workspace"
 assert all(x in html for x in ('data-inspector-tab="scene"', 'data-inspector-tab="agents"', 'data-inspector-tab="candidates"', 'data-inspector-tab="checks"', 'data-inspector-tab="generate"')), "Inspector must expose all five existing tabs"
-_inspector_tabs = re.findall(r'<button\\b(?=[^>]*\\bdata-inspector-tab="([^"]+)")(?=[^>]*\\baria-controls="([^"]+)")[^>]*>', html)
-_inspector_panels = re.findall(r'<section\\b(?=[^>]*\\bdata-inspector-panel="([^"]+)")(?=[^>]*\\bid="([^"]+)")(?=[^>]*\\baria-labelledby="([^"]+)")[^>]*>', html)
+_inspector_tabs = re.findall(r'<button\b(?=[^>]*\bdata-inspector-tab="([^"]+)")(?=[^>]*\baria-controls="([^"]+)")[^>]*>', html)
+_inspector_panels = re.findall(r'<section\b(?=[^>]*\bdata-inspector-panel="([^"]+)")(?=[^>]*\bid="([^"]+)")(?=[^>]*\baria-labelledby="([^"]+)")[^>]*>', html)
 assert len(_inspector_tabs) == 5 and len(_inspector_panels) == 5, "Inspector must retain five one-to-one tab/panel pairs"
 _panel_by_id = {panel_id: (name, labelledby) for name, panel_id, labelledby in _inspector_panels}
 for _name, _panel_id in _inspector_tabs:
