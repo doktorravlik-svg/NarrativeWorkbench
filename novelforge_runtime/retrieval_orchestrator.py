@@ -62,8 +62,7 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
     for row in canonical or []:
         kind = row.get("source_kind")
         uid = row.get("source_uid")
-        layer = retrieval_layer_for(kind)
-        if not kind or not uid or layer is None:
+        if not kind or not uid:
             continue
         if kind == "ledger":
             recs = adapter.db.query(
@@ -71,6 +70,11 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
             if len(recs) != 1:
                 continue
             rec = dict(recs[0])
+            layer = retrieval_layer_for("ledger", rec.get("rec_type"), rec.get("epistemic_role"))
+            # L3 Canon is deterministic structural context; only L4 knowledge
+            # enters the vector channel.
+            if layer != "L4":
+                continue
             if rec.get("lifecycle_state") != "active" or rec.get("assertion_status") != "active":
                 continue
             try:
@@ -88,6 +92,9 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
                 "assertion_status": rec.get("assertion_status"),
             }
         else:
+            layer = retrieval_layer_for(kind)
+            if layer != "W5":
+                continue
             try:
                 canonical_row = adapter._authorized_writing_source(
                     branch_uid, kind, uid, pov_char, participants)
@@ -292,6 +299,15 @@ def preview_retrieval(
             uid = str(row.get("source_uid") or "")
             if not kind or not uid:
                 continue
+            layer = retrieval_layer_for(kind, row.get("rec_type"), row.get("epistemic_role"))
+            # Keep L3 Canon in deterministic context; only L4 knowledge and
+            # W5 writing-source hits belong in this supplemental retriever.
+            if layer not in ("L4", "W5"):
+                dropped.append({"uid": f"{kind}/{uid}", "reason": "structural_only",
+                                "detail": "source_belongs_to_deterministic_context", "channel": channel})
+                continue
+            row = dict(row)
+            row["layer"] = layer
             key = f"{kind}/{uid}"
             if key in seen_refs and key in by_uid:
                 # Keep one materialized row but record duplicate source.
@@ -336,7 +352,7 @@ def preview_retrieval(
         kind, _, uid = item.ref.uid.partition("/")
         if used + cost > cap:
             dropped.append({"uid": item.ref.uid, "source_kind": kind, "source_uid": uid,
-                            "layer": row.get("layer") or retrieval_layer_for(kind),
+                            "layer": row.get("layer"),
                             "reason": "budget_dropped", "detail": f"token_cap:{cap}"})
             continue
         used += cost
@@ -348,7 +364,7 @@ def preview_retrieval(
             "title": row.get("title") or "",
             "snippet": snippet,
             "channels": list(item.channels),
-            "layer": row.get("layer") or retrieval_layer_for(kind),
+            "layer": row.get("layer"),
         })
     if degraded:
         dropped.append({"reason": "degraded", "detail": degraded_reason})
@@ -520,6 +536,10 @@ def build_generation_retrieval_context(
                         allowed = False
                     if not allowed:
                         continue
+                    current_layer = retrieval_layer_for("ledger", record.get("rec_type"),
+                                                        record.get("epistemic_role"))
+                    if current_layer != "L4" or item.get("layer") != current_layer:
+                        continue
                     current_text = record.get("now_value")
                 else:
                     try:
@@ -528,6 +548,8 @@ def build_generation_retrieval_context(
                     except Exception:
                         canonical = None
                     if canonical is None:
+                        continue
+                    if retrieval_layer_for(kind) != "W5" or item.get("layer") != "W5":
                         continue
                     # Accepted content is not enough: verify its current parent
                     # lifecycle and accepted pointer in this same snapshot.
@@ -608,7 +630,7 @@ def build_generation_retrieval_context(
     if preview.get("degraded"):
         lines.append(f"degraded: {preview.get('degraded_reason') or 'true'}")
     for item in bounded_results:
-        layer = item.get("layer") or retrieval_layer_for(item.get("source_kind")) or ""
+        layer = item.get("layer") or ""
         lines.append(f"- [{layer}/{item.get('source_kind')}] {item.get('title') or item.get('source_uid')}: {item.get('snippet') or ''}")
     text = "\n".join(lines)
     meta["results_count"] = len(bounded_results)
