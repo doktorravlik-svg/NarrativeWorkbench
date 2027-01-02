@@ -1170,8 +1170,16 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # Explicitly open rather than blindly toggling: native disclosure
             # state may already have been restored by the workspace preferences.
             lore_audit_panel.evaluate("(element) => { element.open = true; }")
-            page.locator("#runLoreAudit").wait_for(state="visible")
-            page.locator("#runLoreAudit").click()
+            audit_button = page.locator("#runLoreAudit")
+            audit_button.wait_for(state="visible")
+            page.wait_for_function("""() => {
+              const button = document.querySelector('#runLoreAudit');
+              return !!button && typeof button.onclick === 'function';
+            }""")
+            # Trigger the actual bound DOM handler after checking that the Lore
+            # feature lifecycle has attached it (avoids a misleading click on
+            # an inert control if activation was skipped).
+            audit_button.evaluate("(element) => element.click()")
             try:
                 page.wait_for_function("""() => {
                   const output = document.querySelector('#loreAuditOutput')?.textContent || '';
