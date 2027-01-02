@@ -263,7 +263,7 @@ def handle_drafts_manual_post(handler, adapter, data) -> None:
                 result = (adapter.create_freeform_draft(branch_uid, target_uid, content, version, **kwargs)
                           if target_type == "freeform" else
                           adapter.create_draft(branch_uid, target_type, target_uid, content, version, **kwargs))
-                handler._send(201, {"ok": True, "draft": result})
+                handler._send(201, {"ok": True, "draft": result, "state_version": adapter.get_state_version(branch_uid)})
 
 def handle_draft_action_post(handler, adapter, data) -> None:
                 parts = handler.path.strip("/").split("/")
@@ -284,11 +284,14 @@ def handle_draft_action_post(handler, adapter, data) -> None:
                     raise ValueError("target_type must be freeform, scene or chapter")
                 if not branch_uid or not target_uid:
                     raise ValueError("branch_uid and target_uid are required")
+                expected_version = data.get("expected_version")
+                if type(expected_version) is not int or expected_version < 0:
+                    raise ValueError("expected_version must be a nonnegative integer")
                 method = (getattr(adapter, action + "_freeform_draft") if target_type == "freeform"
                           else getattr(adapter, action + "_draft"))
-                args = ((branch_uid, target_uid, draft_uid, adapter.get_state_version(branch_uid))
+                args = ((branch_uid, target_uid, draft_uid, expected_version)
                         if target_type == "freeform" else
-                        (branch_uid, target_type, target_uid, draft_uid, adapter.get_state_version(branch_uid)))
+                        (branch_uid, target_type, target_uid, draft_uid, expected_version))
                 canon_extract = data.get("canon_extract")
                 if canon_extract is not None and not isinstance(canon_extract, bool):
                     raise ValueError("canon_extract must be a boolean")
