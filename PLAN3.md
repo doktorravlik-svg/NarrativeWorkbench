@@ -2019,3 +2019,12 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [ ] Separate Playwright visual E2E workflow on this exact SHA: NOT RUN. Local Windows/browser/SillyTavern acceptance: NOT RUN. Backend CI PASS must not be presented as UI visual or operator acceptance.
 - [ ] RU/UK/EN verification of the new Navigator context-menu labels and responsive/high-contrast/touch acceptance remain open.
 - Source of detail: PLANUI.md section “UI reconciliation — exact HEAD 2027-01-02”. Historical entries above remain unchanged.
+
+
+
+## Navigator context-menu localization — 2027-01-02
+
+- [x] Added objectActions, context.open, context.stale and move.stale strings to all eight UI locales (EN/RU/UK/DE/FR/JA/KO/ZH).
+- [x] Added a regression in tests/test_authoring_ui_js.py requiring all keys and non-English translations.
+- [ ] Exact-HEAD CI and real browser language-switch/accessibility acceptance are pending; implementation is not yet declared verified.
+- Details: PLANUI.md UI-6.6.
