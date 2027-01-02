@@ -2048,5 +2048,33 @@ class RollupReconciliationBoundaryTests(unittest.TestCase):
         api.db.commit.assert_called_once()
         api.db.rollback.assert_not_called()
 
+
+    def test_manual_queue_run_fails_closed_without_stranding_a_fake_lease(self):
+        draft = self.accepted_scene("Accepted source for dispatch boundary.")
+        queued = self.adapter.enqueue_summary_generation(
+            "b1", "scene", "sc1", draft["draft_uid"],
+            self.adapter.get_state_version("b1"), summary_kind="detailed")
+        before = dict(self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        from novelforge_runtime.web_maintenance import handle_memory_queue_run_post
+        class Handler:
+            response = None
+            def _send(self, status, payload):
+                self.response = (status, payload)
+        handler = Handler()
+        handle_memory_queue_run_post(handler, self.adapter, {
+            "branch_uid": "b1", "task_type": "generate_summary", "batch": 10,
+        })
+        self.assertEqual(handler.response[0], 503)
+        self.assertFalse(handler.response[1]["dispatch_available"])
+        self.assertEqual(handler.response[1]["dispatched"], 0)
+        after = dict(self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,attempts "
+            "FROM memory_outbox WHERE task_uid=?", (queued["task_uid"],))[0])
+        self.assertEqual(after, before)
+        self.assertEqual(after["status"], "pending")
+        self.assertIsNone(after["lease_token"])
+
 if __name__ == "__main__":
     unittest.main()
