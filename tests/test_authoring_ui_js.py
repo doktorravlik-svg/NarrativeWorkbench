@@ -1218,6 +1218,12 @@ assert not _missing_activation, (
 )
 
 
+# UI-2 Navigator compaction: Freeform documents stays available but collapsed by default.
+assert re.search(r'<details class="panel stack nav-collapsible" id="documentsPanel">\\s*<summary class="nav-collapsible-summary">', html), "Freeform documents must be a collapsed-by-default disclosure section"
+assert all(f'id="{_id}"' in html for _id in ("documents", "refreshDocs", "newDocument", "createDocument")), "Compacting Freeform documents must preserve all controller target IDs"
+assert "#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible" in modern_layer_css, "Collapsed Navigator sections must retain visible keyboard focus styling"
+
+
 # --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---
 assert 'function disable(name, options = {})' in _registry_js and 'enable: activate' in _registry_js, "Registry must expose enable/disable lifecycle operations"
 assert 'entry.required' in _registry_js and 'cannot be disabled' in _registry_js, "Required/core modules must be protected from user disable"
@@ -1230,6 +1236,15 @@ assert 'function destroy()' in _help_js and 'languageObserver.disconnect()' in _
 _scenehud_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "scenehud.js").read_text(encoding="utf-8")
 assert 'function destroy()' in _scenehud_js and 'removeEventListener(type, handler)' in _scenehud_js and 'nf-editor-content-replaced' in _scenehud_js, "Scene HUD teardown must remove document and control listeners"
 assert 'requestLifecycle !== lifecycle' in _scenehud_js and 'setSplitOpen(false)' in _scenehud_js, "Scene HUD teardown must invalidate stale async work and close the split pane"
+
+# UI-3.2: source-level lifecycle contracts for every feature with a real destroy().
+_corkboard_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "corkboard.js").read_text(encoding="utf-8")
+_writerblock_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "writerblock.js").read_text(encoding="utf-8")
+_selectionmenu_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "selectionmenu.js").read_text(encoding="utf-8")
+assert "function destroy()" in _corkboard_js and "boundControlCleanup?.()" in _corkboard_js and "objectMenuSurfaceCleanup?.()" in _corkboard_js and "destroySortables()" in _corkboard_js, "Corkboard destroy must clean controls, delegated object-menu listeners and Sortable instances"
+assert "function bindObjectContextMenu(board)" in _corkboard_js and "if (objectMenuSurfaceCleanup) objectMenuSurfaceCleanup()" in _corkboard_js, "Repeated Corkboard bind must replace prior board listeners instead of stacking handlers"
+assert "function destroy()" in _writerblock_js and "listeners.splice(0)" in _writerblock_js and "bound = false" in _writerblock_js and "promptContext = null" in _writerblock_js, "Writer Block destroy must remove owned handlers and reset request/context state"
+assert "function destroy()" in _selectionmenu_js and 'document.removeEventListener("contextmenu", openMenu, true)' in _selectionmenu_js and "closeMenu({ restoreFocus: false, restoreSelection: false })" in _selectionmenu_js, "Selection menu destroy must unregister the document interceptor and close/clean any active menu"
 
 
 # Settings → Modules: persisted optional feature lifecycle controls.
