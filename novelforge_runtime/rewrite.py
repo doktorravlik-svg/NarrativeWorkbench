@@ -87,10 +87,13 @@ def run_inline_rewrite(runtime, fragment, instruction="", dial="polish",
     if cancel_event is not None and cancel_event.is_set():
         raise ValueError("rewrite cancelled before provider request")
     profile = dict(getattr(runtime, "profile", {}) or {})
+    messages = [{"role": "system", "content": system},
+                {"role": "user", "content": user}]
+    prepare_profile = getattr(runtime, "prepare_profile", None)
+    if callable(prepare_profile):
+        profile, messages = prepare_profile(messages=messages)
     raw = runtime.client.chat(
-        [{"role": "system", "content": system},
-         {"role": "user", "content": user}],
-        model=runtime.model, profile=profile, stream=False,
+        messages, model=runtime.model, profile=profile, stream=False,
         cancel_event=cancel_event)
     if cancel_event is not None and cancel_event.is_set():
         raise ValueError("rewrite cancelled")
