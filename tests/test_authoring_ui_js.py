@@ -1753,3 +1753,14 @@ def test_corkboard_reuses_navigator_move_dialog_api():
     assert "requestMove,openMoveMenu,openScene:" in app
     # The Corkboard receives the existing dialog API; it must not implement a second move dialog.
     assert "openMoveMenu" not in corkboard, "Corkboard must delegate through injected API rather than duplicate the dialog"
+
+
+def test_corkboard_scene_context_menu_reuses_guarded_actions():
+    source = (ROOT / "novelforge_runtime" / "web" / "modules" / "corkboard.js").read_text(encoding="utf-8")
+    assert 'addAction(t("common.openScene", "Open scene"), "open")' in source
+    assert 'addAction(t("navigator.move.moveTo", "Move to…"), "move")' in source
+    assert 'deps.openMoveMenu("scene", saved.sceneUid)' in source
+    assert 'currentSceneContext(saved.sceneUid, saved.chapterUid, saved.branchUid)' in source
+    assert 'event.key === "ContextMenu"' in source and 'event.key === "F10"' in source
+    assert 'event.key === "Escape"' in source
+    assert 'document.removeEventListener("pointerdown", onPointer, true)' in source
