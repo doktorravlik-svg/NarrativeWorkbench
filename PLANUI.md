@@ -216,3 +216,12 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Confirmed Corkboard cards expose `data-cork-open`, `data-cork-up` and `data-cork-down`; moves delegate to the existing `requestMove("scene", ...)` workflow.
 - [ ] Next implementation must delegate to those existing controls/APIs, preserve branch snapshot validation and must not create a second move/archive implementation. The Move to dialog is private inside Navigator and should be exposed as a narrow public method before Corkboard can invoke it.
 - [ ] Object menu open/close, keyboard ContextMenu / Shift+F10, stale selection, branch switch, cleanup/rebind and touch fallback remain unimplemented and untested.
+
+
+## UI-6.2. Shared Navigator Move-to API seam — 2027-01-02
+
+- [x] Exposed the existing Navigator `openMoveMenu(objectType, objectUid)` as a narrow public feature API; the dialog still owns destination filtering, confirmation, required audit reason, expected-version check and rollback behavior.
+- [x] Injected that exact API into Corkboard construction; no second dialog, move endpoint or bypass path was introduced.
+- [ ] Corkboard context menu does not yet invoke this API; the next slice must add the menu action and stale branch/scene validation before calling it.
+- [ ] Add RU/UK/EN labels, keyboard ContextMenu / Shift+F10, focus restoration, outside/Escape/scroll/resize/blur close behavior, and DOM/browser tests before marking the menu complete.
+- [ ] Run targeted Python/Node tests and exact-HEAD CI; visual browser acceptance remains separate.
