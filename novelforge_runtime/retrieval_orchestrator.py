@@ -529,6 +529,44 @@ def build_generation_retrieval_context(
                         canonical = None
                     if canonical is None:
                         continue
+                    # Accepted content is not enough: verify its current parent
+                    # lifecycle and accepted pointer in this same snapshot.
+                    parent_uid = canonical.get("parent_uid")
+                    if kind in ("scene_draft", "scene_note"):
+                        states = adapter.db.query(
+                            "SELECT accepted_draft_uid FROM writing_object_state "
+                            "WHERE branch_uid=? AND object_type='scene' AND object_uid=? "
+                            "AND lifecycle_state='active'",
+                            (branch_uid, parent_uid))
+                        if len(states) != 1 or (kind == "scene_draft" and states[0]["accepted_draft_uid"] != uid):
+                            continue
+                        placements = adapter.db.query(
+                            "SELECT chapter_uid FROM writing_scene_placements "
+                            "WHERE branch_uid=? AND scene_uid=? AND visibility_state='active'",
+                            (branch_uid, parent_uid))
+                        if len(placements) != 1:
+                            continue
+                        chapters = adapter.db.query(
+                            "SELECT 1 FROM writing_object_state WHERE branch_uid=? "
+                            "AND object_type='chapter' AND object_uid=? AND lifecycle_state='active'",
+                            (branch_uid, placements[0]["chapter_uid"]))
+                        if len(chapters) != 1:
+                            continue
+                    elif kind == "chapter_draft":
+                        states = adapter.db.query(
+                            "SELECT accepted_draft_uid FROM writing_object_state "
+                            "WHERE branch_uid=? AND object_type='chapter' AND object_uid=? "
+                            "AND lifecycle_state='active'",
+                            (branch_uid, parent_uid))
+                        if len(states) != 1 or states[0]["accepted_draft_uid"] != uid:
+                            continue
+                    elif kind == "freeform_draft":
+                        states = adapter.db.query(
+                            "SELECT accepted_draft_uid FROM writing_freeform_state "
+                            "WHERE branch_uid=? AND document_uid=? AND lifecycle_state='active'",
+                            (branch_uid, parent_uid))
+                        if len(states) != 1 or states[0]["accepted_draft_uid"] != uid:
+                            continue
                     current_text = canonical.get("body")
                 if not isinstance(current_text, str) or not current_text.strip():
                     continue
