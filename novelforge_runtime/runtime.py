@@ -10,7 +10,6 @@ from .koboldcpp_client import GenerationCancelled, ProviderTimeout, ProviderUnav
 
 from .core_prompt import build_core_prompt
 from .narrative_style import compose_narrative_guidance
-from .module_context import build_generation_module_context
 from .retrieval_orchestrator import build_generation_retrieval_context
 from .providers import (ProviderConfigError, create_provider, create_direct_provider,
     GenerationInProgress, load_provider_config, provider_server_fingerprint)
@@ -712,27 +711,8 @@ class NovelForgeRuntime:
                        results_count=(retrieval_context_meta or {}).get("results_count"),
                        estimated_tokens=(retrieval_context_meta or {}).get("estimated_tokens"),
                        degraded=(retrieval_context_meta or {}).get("degraded"))
-        module_context_text = None
-        module_context_meta = None
-        try:
-            module_context_text, module_context_meta = build_generation_module_context(
-                self.adapter,
-                branch_uid=branch_uid,
-                generation_mode=mode,
-                pov_char=pov_char,
-                participants=participants or [],
-                scene_uid=(target_uid if target_type == "scene" else None),
-            )
-        except Exception as exc:
-            diagnostic("runtime_module_context_failed", error_type=type(exc).__name__, error=str(exc))
-            module_context_text, module_context_meta = None, None
-        if module_context_text:
-            system_parts.append(module_context_text)
-            diagnostic("runtime_module_context_injected",
-                       style=(module_context_meta or {}).get("style"),
-                       injected_modules=(module_context_meta or {}).get("injected_modules"),
-                       enabled_injectable=(module_context_meta or {}).get("enabled_injectable"),
-                       estimated_tokens=(module_context_meta or {}).get("estimated_tokens"))
+        # Module policy remains advisory-only by explicit product decision.
+        # Do not inject module context or block generation until that contract is approved.
         if output_lang:
             system_parts.append(output_language_directive(output_lang))
         # A single leading system message keeps strict Jinja chat templates
