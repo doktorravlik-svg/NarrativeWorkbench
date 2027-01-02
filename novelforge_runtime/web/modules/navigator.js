@@ -167,6 +167,129 @@ export function createNavigator(deps) {
       }
     } catch (error) { notify(error?.message || String(error), true); try { await loadHierarchy(); await loadBranches(); } catch (_) { /* keep the lifecycle error visible */ } }
   }
+  let hierarchyMenu = null;
+  let hierarchyMenuContext = null;
+  let hierarchyMenuReturnFocus = null;
+  let hierarchyMenuCleanup = null;
+  let hierarchyMenuBound = false;
+
+  function closeHierarchyMenu(restoreFocus = true) {
+    hierarchyMenuCleanup?.();
+    hierarchyMenuCleanup = null;
+    hierarchyMenu?.remove();
+    hierarchyMenu = null;
+    hierarchyMenuContext = null;
+    if (restoreFocus && hierarchyMenuReturnFocus?.isConnected) hierarchyMenuReturnFocus.focus({ preventScroll: true });
+    hierarchyMenuReturnFocus = null;
+  }
+
+  function hierarchyObjectExists(type, uid) {
+    const h = state.hierarchyCache || {};
+    const rows = type === "book" ? h.books : type === "chapter" ? h.chapters : type === "scene" ? h.scenes : [];
+    const key = type === "book" ? "book_uid" : type === "chapter" ? "chapter_uid" : "scene_uid";
+    return Array.isArray(rows) && rows.some(row => row?.[key] === uid);
+  }
+
+  function openHierarchyMenu(node, x, y, returnFocus = null) {
+    const objectType = node?.dataset?.nodeTarget;
+    const objectUid = node?.dataset?.nodeId;
+    const branchUid = state.branch;
+    if (!branchUid || !["book", "chapter", "scene"].includes(objectType)
+      || !objectUid || !hierarchyObjectExists(objectType, objectUid)) return;
+    closeHierarchyMenu(false);
+    const context = { objectType, objectUid, branchUid, navigationEpoch: state.navigationEpoch };
+    const menu = document.createElement("div");
+    menu.className = "nf-object-context-menu";
+    menu.id = "nfNavigatorContextMenu";
+    menu.setAttribute("role", "menu");
+    menu.setAttribute("aria-label", mt("navigator.objectActions", "Manuscript item actions"));
+    const add = (label, action, value = "") => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary";
+      button.textContent = label;
+      button.setAttribute("role", "menuitem");
+      button.addEventListener("click", () => {
+        const saved = hierarchyMenuContext;
+        closeHierarchyMenu(false);
+        if (!saved || state.branch !== saved.branchUid || state.navigationEpoch !== saved.navigationEpoch
+          || !hierarchyObjectExists(saved.objectType, saved.objectUid)) {
+          notify(mt("navigator.context.stale", "The branch or item changed. Reopen the menu."), true);
+          return;
+        }
+        if (action === "open") void selectHierarchyTarget(saved.objectType, saved.objectUid);
+        else if (action === "add") void addHierarchy(value, saved.objectUid);
+        else if (action === "move") void openMoveMenu(saved.objectType, saved.objectUid);
+        else if (action === "archive") void changeWritingLifecycle(saved.objectType, saved.objectUid, "archive");
+      });
+      menu.appendChild(button);
+    };
+    add(mt("navigator.context.open", "Open / select"), "open");
+    if (objectType === "book") {
+      add(mt("navigator.nodeTypes.arc", "Arc"), "add", "arc");
+      add(mt("navigator.nodeTypes.chapter", "Chapter"), "add", "chapter");
+    } else if (objectType === "chapter") {
+      add(mt("navigator.nodeTypes.scene", "Scene"), "add", "scene");
+    }
+    if (objectType === "chapter" || objectType === "scene") add(mt("navigator.move.moveTo", "Move to…"), "move");
+    add(mt("navigator.lifecycle.archive", "Archive"), "archive");
+    document.body.appendChild(menu);
+    hierarchyMenu = menu;
+    hierarchyMenuContext = context;
+    hierarchyMenuReturnFocus = returnFocus;
+    menu.style.position = "fixed";
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth - 220)) + "px";
+    menu.style.top = Math.max(8, Math.min(y, window.innerHeight - 180)) + "px";
+    const onKey = event => {
+      if (event.key === "Escape") { event.preventDefault(); closeHierarchyMenu(); return; }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !hierarchyMenu) return;
+      const items = [...hierarchyMenu.querySelectorAll('[role="menuitem"]:not(:disabled)')];
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+        : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
+    };
+    const onPointer = event => { if (hierarchyMenu && !hierarchyMenu.contains(event.target)) closeHierarchyMenu(false); };
+    const onDismiss = () => closeHierarchyMenu(false);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("scroll", onDismiss, true);
+    window.addEventListener("blur", onDismiss);
+    window.addEventListener("resize", onDismiss);
+    hierarchyMenuCleanup = () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("scroll", onDismiss, true);
+      window.removeEventListener("blur", onDismiss);
+      window.removeEventListener("resize", onDismiss);
+    };
+    menu.querySelector('[role="menuitem"]')?.focus();
+  }
+
+  function bindHierarchyObjectMenu() {
+    if (hierarchyMenuBound) return;
+    const root = $("hierarchy");
+    if (!root) return;
+    hierarchyMenuBound = true;
+    root.addEventListener("contextmenu", event => {
+      const node = event.target.closest?.("[data-node-target][data-node-id]");
+      if (!node || !root.contains(node) || !["book", "chapter", "scene"].includes(node.dataset.nodeTarget)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openHierarchyMenu(node, event.clientX, event.clientY);
+    });
+    root.addEventListener("keydown", event => {
+      if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
+      const node = event.target.closest?.("[data-node-target][data-node-id]");
+      if (!node || !root.contains(node) || !["book", "chapter", "scene"].includes(node.dataset.nodeTarget)) return;
+      event.preventDefault();
+      const rect = node.getBoundingClientRect();
+      openHierarchyMenu(node, rect.left + Math.min(24, rect.width / 2), rect.top + Math.min(24, rect.height / 2), event.target);
+    });
+  }
+
   async function loadHierarchy() {
     const loadSeq = ++hierarchyLoadSeq;
     if (!state.branch) {
@@ -263,6 +386,7 @@ export function createNavigator(deps) {
     $("hierarchy").innerHTML = out;
     $("hierarchy").setAttribute("role", "tree");
     $("hierarchy").setAttribute("aria-label", window.NF_I18N?.t("navigator.hierarchy.title") || "Manuscript hierarchy");
+    bindHierarchyObjectMenu();
     renderBreadcrumb();
     bindMoveControls($("hierarchy"));
     $("hierarchy").querySelectorAll("[data-add]").forEach(b => b.onclick = () => addHierarchy(b.dataset.add, b.dataset.parent));
