@@ -357,6 +357,35 @@ class AuthoringWebTests(unittest.TestCase):
         with urlopen(req, timeout=3) as response:
             return response.status, json.loads(response.read().decode("utf-8"))
 
+    def test_lazy_web_store_initialization_is_thread_safe(self):
+        from types import SimpleNamespace
+        from novelforge_runtime.web_helpers import _get_or_create_server_store
+        server = SimpleNamespace()
+        handler = SimpleNamespace(server=server)
+        created = []
+        barrier = threading.Barrier(8)
+
+        def factory():
+            time.sleep(0.01)
+            store = object()
+            created.append(store)
+            return store
+
+        results = []
+        def worker():
+            barrier.wait()
+            results.append(_get_or_create_server_store(handler, "_test_store", factory))
+
+        threads = [threading.Thread(target=worker) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(2)
+        self.assertTrue(all(not thread.is_alive() for thread in threads))
+        self.assertEqual(len(created), 1)
+        self.assertEqual(len(results), 8)
+        self.assertTrue(all(item is created[0] for item in results))
+
     def test_chapter_synopsis_dispatch_setting_is_explicit_and_readable(self):
         status, payload = self.request("/api/settings/chapter-synopsis")
         self.assertEqual(status, 200)
