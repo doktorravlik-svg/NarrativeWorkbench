@@ -201,9 +201,13 @@ def run_llm_canon_extract(runtime, adapter, branch_uid, target_type, target_uid,
             "Canon Extract needs max_tokens >= %d (current profile allows %d); "
             "raise the profile override or the model will truncate the JSON array"
             % (MIN_CANON_EXTRACT_MAX_TOKENS, max_tokens))
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    prepare_profile = getattr(runtime, "prepare_profile", None)
+    if callable(prepare_profile):
+        profile, messages = prepare_profile(profile_override={"temperature": profile["temperature"]},
+                                             messages=messages)
     raw = runtime.client.chat(
-        [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        model=runtime.model, profile=profile, stream=False,
+        messages, model=runtime.model, profile=profile, stream=False,
         cancel_event=cancel_event)
     if cancel_event is not None and cancel_event.is_set():
         raise ValueError("canon extract cancelled")
