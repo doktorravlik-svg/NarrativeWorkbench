@@ -73,7 +73,7 @@ class RuntimeProfileTests(unittest.TestCase):
         tag_runtime = NovelForgeRuntime(None, object(), {}, "local-model",
             profile={"reasoning_effort": "none", "reasoning_trigger": "tag_think"})
         _, tag_messages = tag_runtime.prepare_profile(messages=source)
-        self.assertEqual(tag_messages[-1]["content"], "<think>\\n</think>\\n")
+        self.assertEqual(tag_messages[-1]["content"], "<think>\n</think>\n")
 
     def test_new_sampler_and_reasoning_fields_are_accepted(self):
         with tempfile.TemporaryDirectory() as directory:
