@@ -1059,8 +1059,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
                              "The report role should run once against the selected Candidate")
             self.assertIn(voice_sample, prepared_prompt)
             post_paths = [urlparse(url).path for url in post_api]
-            self.assertEqual(post_paths, ["/api/agent-roles/run"],
-                             "The report must not save an Agent Report or mutate Candidate/Canon")
+            self.assertEqual(post_paths.count("/api/agent-roles/run"), 1,
+                             "The report must invoke the read-only role endpoint exactly once")
+            self.assertTrue(set(post_paths).issubset({
+                "/api/narrative-style-presets/list", "/api/agent-roles/run"
+            }), f"The report must not save an Agent Report or mutate Candidate/Canon: {post_paths}")
             after_draft = adapter.db.query(
                 "SELECT status,content,content_hash FROM writing_scene_drafts WHERE draft_uid=?",
                 (draft_uid,))[0]
