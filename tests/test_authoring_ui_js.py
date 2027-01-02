@@ -1222,6 +1222,11 @@ assert not _missing_activation, (
 assert re.search(r'<details class="panel stack nav-collapsible" id="documentsPanel">\s*<summary class="nav-collapsible-summary">', html), "Freeform documents must be a collapsed-by-default disclosure section"
 assert all(f'id="{_id}"' in html for _id in ("documents", "refreshDocs", "newDocument", "createDocument")), "Compacting Freeform documents must preserve all controller target IDs"
 assert "#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible" in modern_layer_css, "Collapsed Navigator sections must retain visible keyboard focus styling"
+_workspace_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "workspace.js").read_text(encoding="utf-8")
+_state_js = (ROOT / "novelforge_runtime" / "web" / "modules" / "state.js").read_text(encoding="utf-8")
+assert 'navSections: Object.fromEntries(' in _workspace_js and 'el.open === true' in _workspace_js, "UIPrefs must persist the open state of stable Navigator disclosures"
+assert 'hasOwnProperty.call(p.navSections || {}, el.id)' in _workspace_js and 'navDisclosurePersistenceBound' in _workspace_js, "Workspace must restore only known mounted disclosure IDs and bind toggle persistence once"
+assert 'navSections: (() =>' in _state_js and 'typeof open === "boolean"' in _state_js, "Navigator disclosure preferences must be type-validated during normalization"
 
 
 # --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---
