@@ -118,7 +118,7 @@ CI PASS не заменяет локальную проверку в устан�
 |---|---|---|
 | UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
 | UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting CI recheck; local browser not run |
-| UI-2 | Перестроить панели без удаления функциональности | NOT DONE |
+| UI-2 | Перестроить панели без удаления функциональности | PARTIAL — first CSS slice committed; semantic group navigation and visual acceptance remain |
 | UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
 | UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
 | UI-5 | Локальная проверка Windows/browser/SillyTavern | BLOCKED — требуется пользовательская среда |
@@ -138,3 +138,4 @@ CI PASS не заменяет локальную проверку в устан�
 - 2027-01-02: UI-1 implementation committed in the working branch. GET /api/health now uses a real Adapter read (list_branches) as the SQLite readiness probe; provider health is independent. Footer shows checking, ready, unavailable, or unknown, with sequence fencing and RU/UK/EN plus fallback locale keys. Added backend and frontend regression tests. CI and browser visual acceptance are pending.
 
 - 2027-01-02: Follow-up source audit found a race in UI-1: `health()` shared the provider badge sequence, so a concurrent provider-only refresh could invalidate the health response before it published SQLite readiness, leaving the footer at Checking. Split health-request fencing from provider fencing; the current health response now publishes storage independently while stale provider results remain fenced. Added a source regression in `tests/test_authoring_ui_js.py`. Commits: `6514f67d` (fix), `f86a7a6f` (regression). Exact-head CI and browser visual acceptance still pending.
+- 2027-01-02: UI-2 first implementation slice committed: `12aa27f4` adds compact two-column Inspector tab layout (existing five tab IDs/controllers preserved), sticky Navigator view tabs, bounded internal scrolling for branch/hierarchy/document/Lore lists, and narrow-pane fallback. `bdd6a54f` adds source regression assertions. This is intentionally PARTIAL: no HTML/controller rewrite, no claims about unverified list selectors, no Playwright/visual acceptance yet. Exact-head CI not run/confirmed.
