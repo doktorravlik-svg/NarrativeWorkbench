@@ -474,7 +474,8 @@
         "dormantHeader": "Inaktive Entitäten — in den letzten {count} Szenen nicht erwähnt:",
         "dormantNone": "Keine inaktiven Entitäten im geprüften Szenenfenster gefunden.",
         "dormantItem": "· {name} — zuletzt gesehen: {scene} (vor {count} Szenen)",
-        "dormantUnavailable": "Prüfung übersprungen: keine geordnete Szenenliste verfügbar."
+        "dormantUnavailable": "Prüfung übersprungen: keine geordnete Szenenliste verfügbar.",
+        "running": "Lore-Prüfung läuft…"
       },
       "ooc": {
         "title": "Weltassistent (OOC)",
