@@ -451,3 +451,11 @@ The supplied 59-module audit was checked against the current branch source rathe
 - Latest code commit at the time of this note: `5705ac3278051f4db0d89ca2b5877bf9b743ec99`.
 - Workflow run `53312385163` is the exact-head run currently in progress. Earlier run `53311702475` passed Windows cross-process storage and both SillyTavern 1.20.1/1.20.2 smoke jobs, but Adapter tests failed in `tests/test_presets.py` because `core_prompt.py` still indexed a missing `enabled` key. That regression has now been fixed in this package.
 - [ ] Wait for run `53312385163` and inspect all Adapter, Windows, SillyTavern and UI visual results before changing any item to DONE / recheck on HEAD. No local test pass is claimed.
+
+
+### Exact-head CI result — W5/vector/recovery package — 2027-01-02
+
+- [x] Workflow run `53312385163` completed successfully for code SHA `5705ac3278051f4db0d89ca2b5877bf9b743ec99`: Adapter tests PASS, Windows cross-process storage PASS, SillyTavern 1.20.1 native loader PASS, SillyTavern 1.20.2 native loader PASS. This includes the W5 batch changes, vector `max_encode=16`/WAL changes, hard-deadline recovery fix, their added regressions, and the Core Prompt missing-enabled fix.
+- [x] The prior `tests/test_presets.py` failure was reproduced from CI logs and fixed; the exact-head Adapter job now passes.
+- [ ] UI visual E2E was not part of run `53312385163`; no browser visual pass is claimed for this package.
+- [ ] The remaining dispatcher, replay audit reason/schema, runtime cancellation signal, full crash matrix, and W5 accepted-pointer/parent lifecycle audit remain open as recorded above.
