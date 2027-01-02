@@ -1999,3 +1999,11 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Audited Lore entity cards: click opens the existing Entity Popover; Open in Lore uses the existing filter/highlight/focus route.
 - [x] Audited Quick Idea Inbox: promote/archive/restore visibility is status-gated; mutation path serializes operations and checks current branch version.
 - [x] No new P2 context-menu actions are warranted by current behavior. Details: PLANUI.md UI-6.4.
+
+
+## UI continuation — Navigator hierarchy context menu (2027-01-02)
+
+- [x] Added Book / Chapter / Scene context actions using existing Navigator commands, including valid Add child, audited Move to and lifecycle Archive.
+- [x] Added mouse + ContextMenu / Shift+F10, keyboard navigation, dismissal and focus restoration.
+- [x] Added branch/navigation epoch/object existence guards and hardened add/move prompt workflows against context changes.
+- [ ] RU/UK/EN verification, browser acceptance and exact-HEAD CI remain open. See PLANUI.md UI-6.5.
