@@ -1167,12 +1167,16 @@ class NovelForgeVisualE2E(unittest.TestCase):
             lore_audit_panel = page.locator('details[name="lore-tools"]').filter(
                 has_text="Lore audit (preflight)"
             )
-            lore_audit_panel.locator("summary").click()
+            # Explicitly open rather than blindly toggling: native disclosure
+            # state may already have been restored by the workspace preferences.
+            lore_audit_panel.evaluate("(element) => { element.open = true; }")
+            page.locator("#runLoreAudit").wait_for(state="visible")
             page.locator("#runLoreAudit").click()
             try:
                 page.wait_for_function("""() => {
                   const output = document.querySelector('#loreAuditOutput')?.textContent || '';
-                  return output.includes('Dormant entities') &&
+                  return output !== 'Run the audit to see findings.' &&
+                    output.includes('Dormant entities') &&
                     output.includes('old_witness') && output.includes('Scene 1') &&
                     output.includes('5 scenes ago');
                 }""")
@@ -1180,7 +1184,8 @@ class NovelForgeVisualE2E(unittest.TestCase):
                 self.fail(
                     "Lore audit did not report the explicitly dormant entity. "
                     f"output={page.locator('#loreAuditOutput').inner_text()!r}; "
-                    f"hierarchy={hierarchy_payload!r}; index={index_payload!r}; wait={exc}"
+                    f"hierarchy={hierarchy_payload!r}; index={index_payload!r}; "
+                    f"browser_diagnostics={diagnostics!r}; wait={exc}"
                 )
             output = page.locator("#loreAuditOutput").inner_text()
             self.assertIn("recent_ally", page.locator("#loreList").inner_text())
