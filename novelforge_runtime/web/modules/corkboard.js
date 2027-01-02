@@ -94,6 +94,8 @@ export function createCorkboardFeature(deps) {
 
   function cardFor(scene, chapterUid, index, total) {
     const card = el("article", "scene-card corkboard-card");
+    card.tabIndex = 0;
+    card.setAttribute("aria-label", t("app.writingViews.corkboard.sceneActions", "Scene actions") + ": " + (scene.title || scene.scene_uid));
     card.dataset.corkScene = scene.scene_uid;
     card.dataset.corkChapter = chapterUid;
 
