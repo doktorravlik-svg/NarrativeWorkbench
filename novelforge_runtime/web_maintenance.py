@@ -356,7 +356,9 @@ def handle_memory_queue_runner_get(handler, adapter, query) -> None:
         counts[key] = row["count"]
     # Also get chapter synopsis dispatch settings
     dispatch = adapter.get_chapter_synopsis_dispatch()
-    handler._send(200, {"ok": True, "counts": counts, "dispatch": dispatch})
+    handler._send(200, {"ok": True, "counts": counts, "dispatch": dispatch,
+                     "dispatch_available": False,
+                     "worker_state": "not_connected"})
 
 def handle_memory_queue_run_post(handler, adapter, data) -> None:
     """Reject the legacy fake-dispatch route until a real worker is connected.
