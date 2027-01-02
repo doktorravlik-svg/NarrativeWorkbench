@@ -94,6 +94,19 @@ class StandaloneRuntimeTests(unittest.TestCase):
         self.assertTrue(runtime.cancel_generation("req-123"))
         self.assertFalse(runtime.cancel_generation("unknown"))
 
+    def test_module_policy_remains_advisory_and_is_not_injected(self):
+        import novelforge_runtime.runtime as runtime_module
+        adapter = _FakeAdapter()
+        client = _FakeClient("A scene.")
+        runtime = NovelForgeRuntime(adapter, client, self.core, "local-model")
+        # Even if a project has module preferences, generate must not invoke
+        # the preview builder or append a Module Context block before approval.
+        with patch.object(runtime_module, "build_generation_module_context", create=True) as builder:
+            runtime.generate("branch-1", "Write.", mode="Novel")
+        builder.assert_not_called()
+        system = client.calls[0][0][0]["content"]
+        self.assertNotIn("[Module Context]", system)
+
     def test_runtime_profile_override_is_per_request_and_keeps_base_profile(self):
         adapter = _FakeAdapter()
         client = _FakeClient("A scene.")
