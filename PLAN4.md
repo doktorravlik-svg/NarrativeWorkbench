@@ -252,3 +252,7 @@ Still open:
 ### Hybrid Memory layer correction — 2027-01-02
 
 The source-level audit corrected an actual namespace mismatch: ContextMixin L5 means accepted summaries, not accepted drafts/notes. L3/L4 are differentiated within Ledger by rec_type and epistemic_role. The supplemental retriever now excludes L3 Canon and unclassified Ledger rows, admits only L4 knowledge rows, and labels accepted writing/notes as W5. See the dated correction in remaining-plan-2-3-4-consolidated.md and docs/HYBRID_RETRIEVAL_RUNBOOK.md. New regression tests are committed; exact-HEAD CI for this correction remains pending.
+
+## Module Context policy — advisory-only (2027-01-02)
+
+<badge label="BLOCKED for generation injection" color="warning" /> The recorded decision remains advisory-only. A source audit found and removed an unintended Runtime.generate() call that appended Module Context despite the design-only contract. Runtime no longer imports/calls the builder; preview_module_context and /api/module-policy/context-preview remain inspection-only. Regression: tests/test_standalone_runtime.py verifies no builder call and no [Module Context] prompt block. Exact-HEAD CI pending. Do not re-enable injection or missing_required blocking without a new explicit approval.
