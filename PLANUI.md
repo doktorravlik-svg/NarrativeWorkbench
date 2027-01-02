@@ -327,3 +327,4 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Added Node behavioral round-trip/validation coverage (`tests/test_workspace_preferences.py`) and extended Playwright coverage to verify open state survives reload and keyboard Space persists collapse.
 - [~] Exact-HEAD backend and Playwright CI for UIPrefs persistence is pending.
 - [x] Promoted `tests/test_authoring_ui_js.py`, `tests/test_workspace_preferences.py` and `tests/test_ui_i18n.py` into the normal Adapter + Strict Contract CI path; they no longer depend on manual `workflow_dispatch` with `run_ui=true`. The separate Playwright suite remains in `ui-visual-e2e.yml`.
+- [x] Reconciled the earlier UI-6 locale TODO: Navigator context-menu label/action/stale-context strings are present in all eight dictionaries (en/ru/uk/de/fr/ja/ko/zh), with parity source assertions. Locale-key implementation is complete; browser language switching, screen-reader announcement and focus/contrast behavior remain pending.
