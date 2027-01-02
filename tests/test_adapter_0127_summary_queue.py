@@ -962,6 +962,26 @@ class SummaryQueueTests(unittest.TestCase):
         self.assertFalse(self.adapter.db.query("PRAGMA foreign_key_check"))
         self.assertEqual(self.adapter.db.query("PRAGMA integrity_check")[0][0], "ok")
 
+    def test_expired_hard_deadline_quarantines_even_before_attempt_limit(self):
+        version = self._archive_ready()
+        queued = self.adapter.enqueue_chapter_llm_synopsis("b1", "ch1", version)
+        task = self.adapter.claim_memory_task()
+        self.assertEqual(task["task_uid"], queued["task_uid"])
+        self.assertLess(task["attempts"], self.adapter.MEMORY_MAX_ATTEMPTS)
+        hard_deadline = int(task["lease_expires_at"]) + 1
+        self.adapter.db.exec(
+            "UPDATE memory_outbox SET hard_deadline_at=? WHERE task_uid=? AND status='leased' AND lease_token=?",
+            (hard_deadline, task["task_uid"], task["lease_token"]))
+        self.adapter.db.commit()
+        self.assertIsNone(self.adapter.claim_memory_task(now=hard_deadline))
+        row = dict(self.adapter.db.query(
+            "SELECT status,lease_token,lease_expires_at,hard_deadline_at,quarantine_reason "
+            "FROM memory_outbox WHERE task_uid=?", (task["task_uid"],))[0])
+        self.assertEqual(row["status"], "quarantined")
+        self.assertEqual(row["quarantine_reason"], "hard deadline expired")
+        for field in ("lease_token", "lease_expires_at", "hard_deadline_at"):
+            self.assertIsNone(row[field])
+
     def test_archive_transaction_primitive_never_commits_caller_work(self):
         version = self._archive_ready()
         expected = self.adapter.build_chapter_scene_summary_rollup_manifest(
