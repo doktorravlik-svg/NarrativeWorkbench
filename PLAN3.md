@@ -1929,3 +1929,5 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - Test assertion commit: `449831c9aaecf4828114058be9f7ff35213ecfb2`.
 
 - [x] Corrected double-escaped Inspector tab/panel regex word boundaries; verified matching against representative HTML. Commit: `45437f3c5e1e9873aa6a584512b7247b7d3cdfad`.
+
+- [x] Added source regression for all four Inspector group translations in EN/RU/UK: `be6406946be02231995613b6458c366e5e82627d`.
