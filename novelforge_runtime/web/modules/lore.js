@@ -1140,8 +1140,17 @@ export function createLoreFeature({ $, esc, mentions, entities, setNavTab, ensur
     }).join("");
     host.innerHTML = rows || '<tr><td colspan="3" class="empty">' + esc(t("navigator.lore.registry.empty", "No entities loaded.")) + '</td></tr>';
   }
-    const auditBtn = $("runLoreAudit");
-    if (auditBtn) auditBtn.onclick = () => auditLore();
+    // Delegate the audit action from the stable Lore panel rather than
+    // binding to the button node itself. The panel's disclosure content may
+    // be re-rendered/replaced after feature activation; a direct onclick on
+    // the original button would then silently disappear.
+    const lorePanel = $("navPanelLore");
+    lorePanel?.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target.closest("#runLoreAudit") : null;
+      if (!target || !lorePanel.contains(target)) return;
+      event.preventDefault();
+      void auditLore();
+    });
     $("loreAuditOutput")?.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? e.target.closest("[data-lore-audit-alias]") : null;
       if (!btn) return;
