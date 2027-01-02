@@ -335,3 +335,14 @@ The earlier checkpoint's statement that the main L1–L5 builder had not yet bee
 - [x] Added `test_manual_queue_run_fails_closed_without_stranding_a_fake_lease` to assert pending status, lease fields and attempt count remain unchanged.
 - [ ] Exact-HEAD Adapter/Windows/UI CI for this correction is pending. Do not call the production dispatcher complete; the UI should surface the unavailable state until the actual dispatcher is implemented.
 - [ ] Next implementation must use canonical Adapter claim → run_chapter_synopsis → heartbeat → completion/quarantine protocol, with bounded scheduler lifecycle and Safe Runner process controls. Never mint lease tokens in the HTTP handler.
+
+
+### Runner UI truthfulness correction — 2027-01-02
+
+- [x] `GET /api/memory-queue/runner` now explicitly returns `dispatch_available: false` and `worker_state: not_connected` while no production dispatcher is registered. Persisted `dispatch.enabled` is an enqueue policy only; it is not evidence of a running worker.
+- [x] Runner UI reads the capability flag, shows a localized unavailable/ready state, and disables the manual dispatch control unless a real worker is advertised. The HTTP POST remains fail-closed (503, zero dispatch, no queue mutation).
+- [x] Added `generate_chapter_summary_rollup` to queue inspection/status rows so chapter synopsis tasks are not silently omitted. Queue status is still distinct from deterministic rollup projections.
+- [x] RU/UK/EN copy no longer describes the old simulated-lease behavior.
+- [x] Added source contract assertions and `test_runner_status_reports_no_worker_and_includes_chapter_synopsis_tasks` to `tests/test_adapter_0127_summary_queue.py`.
+- [ ] Exact-HEAD CI and browser visual verification: NOT RUN. This UI correction does not implement the production dispatcher.
+- [ ] Production scheduler, process-boundary Safe Runner, bounded lifecycle and live provider acceptance remain open.
