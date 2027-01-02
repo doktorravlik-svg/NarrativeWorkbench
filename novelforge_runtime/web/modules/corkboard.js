@@ -171,6 +171,8 @@ export function createCorkboardFeature(deps) {
   let objectMenuContext = null;
   let objectMenuReturnFocus = null;
   let objectMenuCleanup = null;
+  let objectMenuSurfaceCleanup = null;
+  let boundControlCleanup = null;
 
   function closeObjectMenu(restoreFocus = true) {
     if (objectMenuCleanup) objectMenuCleanup();
@@ -231,7 +233,17 @@ export function createCorkboardFeature(deps) {
     menu.style.position = "fixed";
     menu.style.left = left + "px";
     menu.style.top = top + "px";
-    const onKey = event => { if (event.key === "Escape") { event.preventDefault(); closeObjectMenu(); } };
+    const onKey = event => {
+      if (event.key === "Escape") { event.preventDefault(); closeObjectMenu(); return; }
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || !objectMenu) return;
+      const items = [...objectMenu.querySelectorAll("[role=menuitem]:not(:disabled)")];
+      if (!items.length) return;
+      event.preventDefault();
+      const current = items.indexOf(document.activeElement);
+      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+        : (current + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items[next].focus();
+    };
     const onPointer = event => { if (objectMenu && !objectMenu.contains(event.target)) closeObjectMenu(false); };
     const onScroll = () => closeObjectMenu(false);
     const onBlur = () => closeObjectMenu(false);
