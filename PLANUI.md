@@ -231,7 +231,7 @@ CI PASS не заменяет локальную проверку в устан�
 
 - [x] Added a compact scene-card context menu with Open scene and Move to… actions. Both delegate to existing feature APIs; no duplicate mutation workflow was introduced.
 - [x] Added mouse context-menu and keyboard ContextMenu / Shift+F10 entry points. Existing visible buttons remain the touch-friendly fallback.
-- [x] Actions revalidate branch + scene/chapter membership against current hierarchy before dispatch; stale context is rejected.
+- [x] Actions revalidate branch + scene/chapter membership and the captured navigation epoch before dispatch; stale branch/target context is rejected.
 - [x] Added Escape, outside-pointer, scroll and window-blur dismissal; focus is restored for keyboard-opened menus on Escape. ArrowUp/Down and Home/End navigate menu items.
 - [x] Context-menu surface and toolbar listeners now have explicit idempotent cleanup on feature destroy/rebind; menu handlers are delegated once per board, not attached on every render.
 - [x] Added compact theme-token-based menu styling, visible focus treatment and narrow-viewport sizing.
