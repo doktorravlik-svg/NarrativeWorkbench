@@ -1898,3 +1898,11 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [~] UI-1 SQLite/Adapter footer status implementation and independent Provider/DB request fencing are recorded in `PLANUI.md`; exact-head CI and local browser acceptance remain pending.
 - [~] UI-2 first compact-layout slice committed: `12aa27f4` (two-column Inspector switcher; sticky Navigator tabs; bounded internal scrolling) and `bdd6a54f` (source regression assertions). Existing tab IDs/controllers remain unchanged; semantic grouping and visual acceptance are not complete.
 - [ ] UI-3 full component connection audit, UI-4 exact-head automated/visual test gate and UI-5 local Windows/browser/SillyTavern acceptance remain open. `PLANUI.md` is the detailed UI execution ledger; no broader P0/P1/P2 items are closed by this entry.
+
+
+## UI-2 compact side-panel follow-up — 2027-01-02
+
+- [x] Extended bounded internal scrolling to dynamic Agent Reports, pipeline/role output, Candidates, Quick Idea Inbox and Export preview/statistics containers. CSS commit: `5e383803a120926605660136d682b9bc05a4b1b3`.
+- [x] Added source regression assertions for those dynamic collections: `6108a892b9f6fe7f727b83a61defc7459146361b`.
+- [x] Updated `PLANUI.md`: `d8560994d6ef7e51910e77054bc5443ed187ea15`.
+- [ ] Semantic four-group Inspector navigation, visual/keyboard acceptance and exact-HEAD CI remain open. This CSS slice does not claim the complete UI-2 objective.
