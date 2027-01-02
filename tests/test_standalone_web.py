@@ -267,15 +267,17 @@ class _Adapter:
         raise NotFoundError("unknown Agent Report for this branch")
 
     def review_freeform_draft(self, branch_uid, document_uid, draft_uid, expected_version, **kwargs):
-        return self._change(draft_uid, "review")
+        return self._change(draft_uid, "review", expected_version)
 
     def reject_freeform_draft(self, branch_uid, document_uid, draft_uid, expected_version, **kwargs):
-        return self._change(draft_uid, "rejected")
+        return self._change(draft_uid, "rejected", expected_version)
 
     def accept_freeform_draft(self, branch_uid, document_uid, draft_uid, expected_version, **kwargs):
-        return self._change(draft_uid, "accepted")
+        return self._change(draft_uid, "accepted", expected_version)
 
-    def _change(self, uid, status):
+    def _change(self, uid, status, expected_version=None):
+        if expected_version is not None and expected_version != self.version:
+            raise VersionConflict("draft action snapshot is stale")
         for draft in self.drafts:
             if draft["draft_uid"] == uid:
                 draft["status"] = status
@@ -738,10 +740,23 @@ class AuthoringWebTests(unittest.TestCase):
             "content": "First version", "reason": "initial text"})
         self.assertEqual(status, 201)
         draft_uid = manual["draft"]["draft_uid"]
-        self.request("/api/drafts/" + draft_uid + "/review", {
+        self.assertEqual(manual["state_version"], self.adapter.version)
+        _, snapshot = self.request("/api/drafts?branch_uid=b1&document_uid=" + document_uid)
+        self.assertEqual(snapshot["state_version"], self.adapter.version)
+        status, missing = self.request("/api/drafts/" + draft_uid + "/review", {
             "branch_uid": "b1", "document_uid": document_uid})
+        self.assertEqual(status, 400)
+        self.assertIn("expected_version", missing["error"])
+        status, _ = self.request("/api/drafts/" + draft_uid + "/review", {
+            "branch_uid": "b1", "document_uid": document_uid,
+            "expected_version": snapshot["state_version"]})
+        self.assertEqual(status, 200)
         _, drafts = self.request("/api/drafts?branch_uid=b1&document_uid=" + document_uid)
         self.assertEqual(drafts["drafts"][0]["status"], "review")
+        stale_status, stale = self.request("/api/drafts/" + draft_uid + "/accept", {
+            "branch_uid": "b1", "document_uid": document_uid,
+            "expected_version": snapshot["state_version"]})
+        self.assertEqual(stale_status, 409)
 
     def test_hierarchy_api_lists_and_creates_project(self):
         self.adapter.ensure_branch("b1", "s1", "standalone")
