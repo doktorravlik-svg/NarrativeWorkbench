@@ -265,6 +265,8 @@ assert 'bindMentionInput("agentPrompt")' in html and 'bindMentionInput("noteCont
 assert "findingCards" in html and "canonRecordMarkup" in html, "Audit and Canon data must use readable structured rendering"
 assert "const saved = uiState.restoredSession" in html and "saved.targetUid" in html, "Workspace must restore the last branch and writing target"
 assert "export function createDetailsFeature" in scripts[17] and "async function loadDetails" in scripts[17] and "async function loadChapterBoard" in scripts[17] and "async function loadTimeline" in scripts[17], "Details module must own scene/chapter metadata, chapter board and timeline"
+assert "workerUnavailable" in synopsis_runner_js and "resp?.dispatch_available === true" in synopsis_runner_js and "runDispatchBtn.disabled = !dispatchAvailable" in synopsis_runner_js, "Runner UI must show real worker availability and disable dispatch when no worker is connected"
+assert "generate_chapter_summary_rollup" in synopsis_runner_js and 'value="generate_chapter_summary_rollup"' in html, "Runner status and queue filters must include chapter synopsis tasks"
 assert "export function createStatusBoardFeature" in scripts[18] and "async function refreshWorkspaceStatus" in scripts[18] and "/api/provider/test" in scripts[18], "Status board module must own health, runtime profiles and provider probe"
 assert "function loadChapterBoard" not in scripts[0] and "function loadTimeline" not in scripts[0] and "function refreshWorkspaceStatus" not in scripts[0], "App entry must stay a thin bootstrap without feature bodies"
 # --- Lore moved to the left Navigator pane (Manuscript | Lore tabs) ---
