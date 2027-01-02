@@ -1774,3 +1774,15 @@ def test_corkboard_scene_context_menu_reuses_guarded_actions():
     assert "isNavigationContextCurrent(state, navigationContext)" in source
     css = (ROOT / "novelforge_runtime" / "web" / "modern-layer.css").read_text(encoding="utf-8")
     assert ".nf-object-context-menu" in css and "focus-visible" in css
+
+
+def test_navigator_object_context_menu_reuses_existing_guarded_commands():
+    source = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+    assert 'add(mt("navigator.context.open", "Open / select"), "open")' in source
+    assert 'add(mt("navigator.lifecycle.archive", "Archive"), "archive")' in source
+    assert 'else if (action === "move") void openMoveMenu(saved.objectType, saved.objectUid)' in source
+    assert 'else if (action === "archive") void changeWritingLifecycle(saved.objectType, saved.objectUid, "archive")' in source
+    assert 'state.navigationEpoch !== saved.navigationEpoch' in source
+    assert 'event.key === "ContextMenu"' in source and 'event.key === "F10"' in source
+    assert 'document.removeEventListener("pointerdown", onPointer, true)' in source
+    assert 'state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch' in source
