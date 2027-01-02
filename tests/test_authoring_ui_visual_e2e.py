@@ -1093,7 +1093,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
         page = self.browser.new_page(viewport={"width": 1280, "height": 900})
         diagnostics = []
         page.on("pageerror", lambda error: diagnostics.append(str(error)))
-        page.on("console", lambda message: diagnostics.append(message.text) if message.type == "error" else None)
+        page.on("console", lambda message: diagnostics.append(f"{message.type}: {message.text}") if message.type in ("error", "warning") else None)
         try:
             adapter.ensure_branch("lore-branch", "lore-story", "lore-chat")
             adapter.create_writing_object("lore-branch", "project", "Lore test novel")
@@ -1124,8 +1124,11 @@ class NovelForgeVisualE2E(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
-            page.add_init_script("""localStorage.setItem('novelforge.ui.v1',
-                JSON.stringify({branchUid: 'lore-branch', navTab: 'manuscript'}));""")
+            page.add_init_script("""
+                localStorage.removeItem('nf_feature_preferences_v1');
+                localStorage.setItem('novelforge.ui.v1',
+                    JSON.stringify({branchUid: 'lore-branch', navTab: 'manuscript'}));
+            """)
             page.goto(base + "/", wait_until="networkidle")
             page.wait_for_function("""() =>
               document.querySelector('#branchSelector')?.value === 'lore-branch'
@@ -1172,10 +1175,18 @@ class NovelForgeVisualE2E(unittest.TestCase):
             lore_audit_panel.evaluate("(element) => { element.open = true; }")
             audit_button = page.locator("#runLoreAudit")
             audit_button.wait_for(state="visible")
-            page.wait_for_function("""() => {
-              const button = document.querySelector('#runLoreAudit');
-              return !!button && typeof button.onclick === 'function';
-            }""")
+            try:
+                page.wait_for_function("""() => {
+                  const button = document.querySelector('#runLoreAudit');
+                  return !!button && typeof button.onclick === 'function';
+                }""")
+            except Exception as exc:
+                self.fail(
+                    "Lore feature did not bind its audit button. "
+                    f"diagnostics={diagnostics!r}; "
+                    f"feature_preferences={page.evaluate(\"localStorage.getItem('nf_feature_preferences_v1')\")!r}; "
+                    f"wait={exc}"
+                )
             # Trigger the actual bound DOM handler after checking that the Lore
             # feature lifecycle has attached it (avoids a misleading click on
             # an inert control if activation was skipped).
