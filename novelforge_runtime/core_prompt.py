@@ -38,10 +38,13 @@ def build_core_prompt(core_source, mode=None):
         prompt = prompts.get(identifier)
         if prompt is None:
             raise ValueError("Core prompt_order references missing module: %s" % identifier)
+        entry_enabled = entry.get("enabled", prompt.get("enabled", True))
+        prompt_enabled = prompt.get("enabled", True)
         if identifier.startswith("mode_"):
-            if selected_id == identifier or (selected_id is None and entry.get("enabled", prompt.get("enabled", True)) and prompt["enabled"]):
+            if selected_id == identifier or (
+                    selected_id is None and entry_enabled and prompt_enabled):
                 output.append(prompt["content"])
-        elif entry.get("enabled", prompt.get("enabled", True)) and prompt["enabled"]:
+        elif entry_enabled and prompt_enabled:
             output.append(prompt["content"])
     if selected_id and not any(item["identifier"] == selected_id for item in order):
         raise ValueError("Selected Core mode is missing from prompt_order: %s" % selected_id)
