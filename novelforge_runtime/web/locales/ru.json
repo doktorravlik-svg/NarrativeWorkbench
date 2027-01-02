@@ -2331,6 +2331,9 @@
         "quarantined": "quarantined",
         "load": "Load queue",
         "taskSummary": "generate_summary",
+        "taskSynopsis": "Синопсис главы (LLM)",
+        "workerUnavailable": "Исполнитель не подключён. Задачи сохраняются в очереди, но пока не запускаются.",
+        "workerReady": "Исполнитель подключён."
         "taskExtract": "extract_proposals_from_candidate",
         "manualRun": "Manual queue run",
         "manualRunHint": "Dispatch up to N pending tasks to the worker lease (simulates worker claim). Tasks are not executed -- this only transitions them to \"leased\" so a worker can pick them up.",
