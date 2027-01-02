@@ -474,7 +474,8 @@
         "dormantHeader": "休眠实体 — 最近 {count} 个场景中未被引用：",
         "dormantNone": "检查的场景范围内没有休眠实体。",
         "dormantItem": "· {name} — 最后出现：{scene}（{count} 个场景前）",
-        "dormantUnavailable": "缺少有序场景列表，已跳过休眠检查。"
+        "dormantUnavailable": "缺少有序场景列表，已跳过休眠检查。",
+        "running": "正在执行 Lore 审核…"
       },
       "ooc": {
         "title": "世界助手（OOC）",
