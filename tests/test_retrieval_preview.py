@@ -283,6 +283,34 @@ class RetrievalGenerationContextTests(unittest.TestCase):
         self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
         self.assertFalse(meta.get("injected"))
 
+    def test_generation_retrieval_rechecks_scene_parent_lifecycle_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        draft_uid = self._seed_accepted_scene_draft()
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_archive_parent(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.assertTrue(any(x.get("source_uid") == draft_uid for x in preview["results"]))
+            revision = preview["source_state_version"]
+            self.a.db.conn.execute(
+                "UPDATE writing_object_state SET lifecycle_state='archived' "
+                "WHERE branch_uid='b1' AND object_type='scene' AND object_uid='scene1'")
+            self.a.db.conn.execute(
+                "UPDATE branches SET state_version=? WHERE branch_uid='b1'", (revision,))
+            self.a.db.conn.commit()
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_archive_parent):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="silver key", generation_mode="Novel",
+                pov_char="hero")
+        self.assertIsNone(text)
+        self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
+        self.assertFalse(meta.get("injected"))
+
     def test_generation_retrieval_rechecks_scene_accepted_pointer_after_preview(self):
         from unittest.mock import patch
         import novelforge_runtime.retrieval_orchestrator as orchestrator
