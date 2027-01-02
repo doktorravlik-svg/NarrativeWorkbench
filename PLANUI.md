@@ -197,7 +197,8 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Определены безопасные P1 точки и P2 поверхности для отдельного action audit.
 - [ ] Реализовать Navigator object context menu.
 - [ ] Реализовать Corkboard scene context menu.
-- [ ] Провести Candidate / Lore / Quick Idea action audit перед расширением.
+- [x] Проведён Candidate / Lore / Quick Idea action audit; результаты и ограничения зафиксированы в UI-6.4.
+- [ ] Не добавлять эти поверхности в общий контекстный menu без отдельного UX обоснования: их текущие действия уже доступны в карточках и имеют собственные guards.
 - [ ] Добавить unit/DOM/Playwright coverage и пройти RU/UK/EN + keyboard/touch acceptance.
 
 
@@ -239,3 +240,11 @@ CI PASS не заменяет локальную проверку в устан�
 - [ ] Verify high-contrast/focus/viewport behavior in a real browser at desktop and narrow widths.
 - [ ] Verify feature disable/re-enable cleanup and run targeted Python/Node tests plus exact-HEAD CI. Browser visual acceptance remains open.
 - [ ] Navigator object menu, Candidate/Lore/Quick Idea audits and full RU/UK/EN acceptance remain open.
+
+
+## UI-6.4. P2 action/precondition audit — 2027-01-02
+
+- [x] **Canon Candidate proposals:** pending proposals expose Approve/Reject; approved proposals expose Apply. All actions run confirmation; review decisions require a reason; branch/context and expected version are rechecked before mutation. These are proposal lifecycle actions, not generic Candidate-card actions. Do not duplicate them in a generic object menu.
+- [x] **Lore entities:** entity cards open the existing Entity Popover; “Open in Lore” already routes through `openInLore()`, which filters, highlights and focuses the entity. No separate edit/relationship command is currently exposed on the card. Keep the existing click/popover route.
+- [x] **Quick Idea Inbox:** Promote is available only when the item is promotable and requires a target Scene UID; Archive is limited to Candidate/Review; Restore is limited to archived items. Mutations serialize through `withQuickIdeaMutation`, fetch the current branch version and preserve audit/history. Keep these lifecycle actions in the Inbox rather than duplicating them in a global menu.
+- [x] Conclusion: no additional P2 context-menu entries are justified by the current UI action map. Revisit only if the cards gain a new non-destructive action that is otherwise hard to discover.
