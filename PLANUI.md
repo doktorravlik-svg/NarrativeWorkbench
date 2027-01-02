@@ -118,7 +118,7 @@ CI PASS не заменяет локальную проверку в устан�
 |---|---|---|
 | UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
 | UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting exact-head CI recheck; local browser not run |
-| UI-2 | Перестроить панели без удаления функциональности | PARTIAL — first CSS slice committed; semantic group navigation and visual acceptance remain |
+| UI-2 | Перестроить панели без удаления функциональности | PARTIAL — four semantic Inspector groups implemented; Navigator compacting and visual/keyboard acceptance remain |
 | UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
 | UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
 | UI-5 | Локальная проверка Windows/browser/SillyTavern | BLOCKED — требуется пользовательская среда |
@@ -144,3 +144,5 @@ CI PASS не заменяет локальную проверку в устан�
 - 2027-01-02: UI-2 second CSS slice: bounded internal scrolling was extended to dynamic Agent Reports/pipeline/role output, Candidates/Quick Idea collections and Export preview/statistics. Added source regression assertions in `tests/test_authoring_ui_js.py`. This reduces pane-height growth without changing IDs, controller wiring or feature behavior. Still PARTIAL: semantic four-group Inspector navigation, visual/keyboard acceptance and exact-HEAD CI remain open.
 
 - 2027-01-02: Added an Inspector structural contract assertion: all five existing tab IDs must map one-to-one to matching panel IDs and reciprocal `aria-labelledby` references. This is a source-level regression guard, not a runtime accessibility pass. Test commit: `c7ae74e9381495b37eca352a2b705ee5109cc7d0`.
+
+- 2027-01-02: UI-2 semantic Inspector navigation implemented in the working branch: four top-level groups (Scene, Materials, Checks, More); Materials exposes the existing Agents and Candidates sub-tabs. Existing five panel IDs, tab IDs, controller selectors, panel targets and UIPrefs tab key are preserved. Group state is derived from the saved active tab; keyboard navigation is scoped to the visible sub-tab group. Added EN/RU/UK labels and source regression assertions. Commits: HTML `898f826d`, workspace wiring `59d9abe8`, CSS `39cc1347`, locales `1c933213` / `05534a44` / `cecbdac7`, tests `89759077`. PARTIAL pending exact-HEAD tests, visual/accessibility acceptance and remaining Navigator compaction.
