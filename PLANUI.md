@@ -118,7 +118,7 @@ CI PASS не заменяет локальную проверку в устан�
 |---|---|---|
 | UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
 | UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting exact-head CI recheck; local browser not run |
-| UI-2 | Перестроить панели без удаления функциональности | PARTIAL — four semantic Inspector groups implemented; Navigator compacting and visual/keyboard acceptance remain |
+| UI-2 | Перестроить панели без удаления функциональности | PARTIAL — four semantic Inspector groups plus collapsible Quick Idea Inbox; remaining Navigator compaction and visual/keyboard acceptance open |
 | UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
 | UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
 | UI-5 | Локальная проверка Windows/browser/SillyTavern | BLOCKED — требуется пользовательская среда |
@@ -152,3 +152,5 @@ CI PASS не заменяет локальную проверку в устан�
 - 2027-01-02: Follow-up review caught that the earlier Inspector tab/panel contract regexes were double-escaped and would not match HTML tags. Corrected both word-boundary expressions and verified the patterns against representative tab/panel markup. Test fix commit: `45437f3c5e1e9873aa6a584512b7247b7d3cdfad`. Full repository test execution remains pending.
 
 - 2027-01-02: Added an explicit source regression requiring all four Inspector group labels in EN/RU/UK. Commit: `be6406946be02231995613b6458c366e5e82627d`.
+
+- 2027-01-02: UI-2 Navigator compaction slice committed: Quick Idea Inbox is now a native collapsed-by-default `details` section. All existing inner control IDs and controller targets remain mounted and unchanged; keyboard focus styling and source assertions were added. This reduces initial left-pane height without hiding the feature permanently. Browser visual/keyboard acceptance and broader Navigator section grouping remain pending. Previous exact-head CI passed on `2221544d327a1b2834701943aa808439facbf09a`; this new change requires its own CI run.
