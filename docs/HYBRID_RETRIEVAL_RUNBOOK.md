@@ -93,15 +93,18 @@ Fail-closed contract:
 - Text is materialized only through `retrieval_boundary.materialize_authorized`; the index holds no snippets.
 - When the optional dependency/model/index is unavailable (`semantic`/`hybrid`), the response degrades explicitly (`degraded=true`, `degraded_reason="vector_store_unavailable"`, `effective_mode="lexical_degraded"`). `auto` remains lexical by default; vector retrieval is an explicit opt-in.
 
-L1-L5 retrieval mapping:
+Memory context layers and writing retrieval lanes are distinct:
 
-| Layer | Context source | Retrieval behaviour |
+| Layer / lane | Context source | Retrieval behaviour |
 | --- | --- | --- |
 | L1 | `scene_state` working scene | Structured runtime state; never vectorized |
 | L2 | POV-filtered event log | Structural; not a retrieval channel |
-| L3 | INIT/canon cards | Deterministic structural selection |
-| L4 | Ledger knowledge facts | Vector-indexed after ACL |
-| L5 | Accepted drafts and scene notes | Vector-indexed after Source Policy |
+| L3 | INIT cards and non-knowledge Canon state | Deterministic structural selection; excluded from supplemental retrieval |
+| L4 | Ledger secrets/knowledge/clues and character-belief/rumor records | Vector-indexed only after current ACL/POV checks |
+| L5 | Accepted scene/chapter summary projections and legacy summaries | Deterministic summary context; not indexed by this vector retriever |
+| W5 | Accepted scene/chapter/freeform prose and scene notes retrieved as supplemental writing context | FTS/vector retrieval after Source Policy; W5 is the low-priority writing retrieval lane, not memory layer L5 |
+
+Ledger is not a sufficient classifier by itself: its record type and epistemic role decide L3 vs L4, matching ContextMixin. The retriever now requires those qualifiers; an unclassified ledger candidate is not admitted. Writing-source hits are labeled W5. This prevents Canon state from being relabeled as L4 knowledge and prevents accepted prose/notes from being mislabeled as L5 summaries.
 
 ## Extended benchmark run - 2026-12-30 (synthetic, 28 queries)
 
