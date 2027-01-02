@@ -16,7 +16,7 @@ Always record source paths, test paths, exact SHA/run, and remaining gate. If a 
 
 | Item | Status | Evidence | Remaining gate |
 |---|---|---|---|
-| ST 1.20.1 native loader/provider routes | DONE / recheck on HEAD | Pinned ST 1.20.1 native smoke PASS in run #8747 on current HEAD | User's daily Windows ST install and live browser chat remain local-only checks |
+| ST 1.20.1 + 1.20.2 native loader/provider routes | DONE / recheck on HEAD | 1.20.1 and separate pinned 1.20.2 native-loader/provider-wire smoke jobs PASS in Actions run 53274779890; 1.20.2 source pinned to ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4 | Browser-driven extension with production SQLite ACL, user's daily Windows install and live KoboldCPP remain local-only checks |
 | Browser pre-injection authorization | PARTIAL | sillytavern-extension/world-info-preinjection.mjs and unit tests | Real browser + production Adapter/SQLite ACL |
 | World Info canonical registry path | DONE / recheck on HEAD | server-plugin/index.mjs, registry path tests and Windows junction/lock suite PASS in run #8747 | User's local ST data-path integration remains a local check |
 | Policy lock recovery | DONE / recheck on HEAD | Recovery CLI, owner validation and Windows lock recovery suite PASS in run #8747 | Recovery remains explicit/manual by design; no automatic stale-owner reclamation |
@@ -50,9 +50,9 @@ The 2026-12-28 Phase 1 note above is historical and is superseded by the current
 | Subsystem | Status | Acceptance gate |
 |---|---|---|
 | Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
-| L1-L5 memory map | PARTIAL | Level-specific tests and provenance |
-| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only | Final canonical re-read and ACL/revision fence still missing; local model/quality acceptance open |
-| Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades to lexical with explicit reason | End-to-end final-materialization fence and model quality/latency benchmark |
+| L1-L5 memory map + W5 writing retrieval | PARTIAL | L1 scene state, L2 POV events, L3 INIT/Canon, L4 ACL-filtered knowledge, L5 summaries; supplemental accepted writing retrieval is W5 | Complete provenance/revision map and expanded source-kind tests |
+| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only; final canonical re-read and ACL/POV/revision fence is implemented | Expanded writing-source/lifecycle/placement/concurrency tests, local model/quality acceptance and browser acceptance |
+| Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades explicitly; final materialization rechecks canonical sources | Full repeated same-corpus model-quality/latency/memory benchmark and expanded race tests |
 | Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
 | User controls | PARTIAL | UI persists mode, strict POV, budget and limit; read-only dry-run Source Map and exclusion reasons | Thresholds/weights UI, full locale and browser acceptance |
 | Generation integration | PARTIAL / SECURITY GATE IMPLEMENTED, VERIFICATION PENDING | Runtime.generate calls opt-in retrieval context builder; project setting defaults off. Latest branch code re-reads selected canonical Ledger/writing sources under one fresh SQLite snapshot, checks captured branch state version, Ledger active/assertion status + ACL, and writing Source Policy/ACL + parent lifecycle/accepted pointer. | Exact-HEAD CI and expanded race tests must verify all source kinds and concurrent branch/source/policy/lifecycle changes; keep opt-in retrieval experimental until passed. |
@@ -248,3 +248,7 @@ Still open:
 - [ ] Module-context injection remains BLOCKED by the advisory-only design decision in `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`; do not conflate it with Hybrid Memory retrieval or treat the runtime call as approved.
 
 **Benchmark distinction:** `p2_report_20270102_101808.json` is a 32-document synthetic Adapter morphology/short-query run with 13 result records. It tests Lane A morphology and Lane B short/CJK literal fallback; it is not a Hybrid Memory vector/RRF benchmark and does not close any Hybrid Memory production gate. Full measurements and limitations are in `docs/HYBRID_RETRIEVAL_RUNBOOK.md`.
+
+### Hybrid Memory layer correction — 2027-01-02
+
+The source-level audit corrected an actual namespace mismatch: ContextMixin L5 means accepted summaries, not accepted drafts/notes. L3/L4 are differentiated within Ledger by rec_type and epistemic_role. The supplemental retriever now excludes L3 Canon and unclassified Ledger rows, admits only L4 knowledge rows, and labels accepted writing/notes as W5. See the dated correction in remaining-plan-2-3-4-consolidated.md and docs/HYBRID_RETRIEVAL_RUNBOOK.md. New regression tests are committed; exact-HEAD CI for this correction remains pending.
