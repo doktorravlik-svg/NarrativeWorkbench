@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "Der Zweig oder das Element wurde geändert. Öffne den Verschieben-Dialog erneut."
     },
     "nodeName": "Name",
     "branchVersion": "Version {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "Betroffene Kapitel: {count}",
       "unchangedArchived": "Bereits archivierte Elemente bleiben unverändert: {count}",
       "conflictRefresh": "Das Manuskript hat sich nach der Vorschau geändert. Die Auswirkungsübersicht wird aktualisiert; Ihr Editortext bleibt unverändert."
+    },
+    "objectActions": "Aktionen für Manuskriptelemente",
+    "context": {
+      "open": "Öffnen / auswählen",
+      "stale": "Der Zweig oder das Element wurde geändert. Öffne das Menü erneut."
     }
   },
   "inspector": {
