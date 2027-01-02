@@ -1184,6 +1184,39 @@ assert 'featureRegistry.register("editor", editor, [], { required: true, kind: "
 assert 'featureRegistry.register("details", details, ["continuity"], { required: true, kind: "core"' in _app_js, "Details must declare its continuity dependency and remain required"
 assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"]' in _app_js, "Lore must declare its entity/mention dependencies"
 
+# UI-3.1: validate the complete static registration graph, not only selected
+# hand-picked dependencies. The second argument is a simple feature variable
+# in app.js; dependencies are the third argument.
+_registration_rows = re.findall(
+    r'featureRegistry\\.register\\("([^"]+)"\\s*,\\s*[^,]+,\\s*\\[([^\\]]*)\\]',
+    _app_js,
+)
+_registration_names = [name for name, _ in _registration_rows]
+assert len(_registration_names) == len(set(_registration_names)), (
+    "Feature Registry contains duplicate feature names: "
+    + str([name for name in _registration_names if _registration_names.count(name) > 1])
+)
+_registration_set = set(_registration_names)
+_unknown_feature_deps = {}
+for _feature_name, _raw_deps in _registration_rows:
+    _deps = re.findall(r'"([^"]+)"|\\'([^\\']+)\\'', _raw_deps)
+    _deps = [a or b for a, b in _deps]
+    _unknown = [dep for dep in _deps if dep not in _registration_set]
+    if _unknown:
+        _unknown_feature_deps[_feature_name] = _unknown
+assert not _unknown_feature_deps, (
+    "Feature Registry dependencies reference unregistered names: "
+    + str(_unknown_feature_deps)
+)
+_missing_activation = [
+    name for name in _registration_names
+    if not re.search(r'activateFeature\\("' + re.escape(name) + r'"\\)', _app_js)
+]
+assert not _missing_activation, (
+    "Registered features have no explicit startup activation path: "
+    + str(_missing_activation)
+)
+
 
 # --- Feature Registry lifecycle: safe optional-module teardown and rebinding. ---
 assert 'function disable(name, options = {})' in _registry_js and 'enable: activate' in _registry_js, "Registry must expose enable/disable lifecycle operations"
