@@ -116,11 +116,10 @@ class VectorChannelTests(unittest.TestCase):
             self.a, branch_uid="b1", query="obsidian crown", mode="semantic",
             pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
         self.assertFalse(any(x["source_uid"] == "canon1" for x in semantic["results"]))
-        self.assertFalse(any(
-            row["source_uid"] == "canon1"
-            for row in self.index._connect().__enter__().execute(
+        with self.index._connect() as conn:
+            indexed = conn.execute(
                 "SELECT source_uid FROM retrieval_vectors").fetchall()
-        ))
+        self.assertFalse(any(row["source_uid"] == "canon1" for row in indexed))
 
     def test_index_stores_no_source_text(self):
         preview_retrieval(
@@ -212,6 +211,24 @@ class VectorWritingPolicyTests(unittest.TestCase):
         self.assertFalse(r["degraded"])
         kinds = [(x["source_kind"], x["layer"]) for x in r["results"]]
         self.assertIn(("scene_draft", "W5"), kinds)
+
+    def test_existing_vector_layer_metadata_is_relabelled_without_reembedding(self):
+        first = preview_retrieval(
+            self.a, branch_uid="main", query="silver key", mode="semantic",
+            pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
+        self.assertTrue(any(x["layer"] == "W5" for x in first["results"]))
+        with self.index._connect() as conn:
+            conn.execute("UPDATE retrieval_vectors SET layer='L5'")
+            conn.commit()
+        second = preview_retrieval(
+            self.a, branch_uid="main", query="silver key", mode="semantic",
+            pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
+        self.assertTrue(any(x["layer"] == "W5" for x in second["results"]))
+        with self.index._connect() as conn:
+            layers = [row["layer"] for row in conn.execute(
+                "SELECT layer FROM retrieval_vectors").fetchall()]
+        self.assertTrue(layers)
+        self.assertEqual(set(layers), {"W5"})
 
     def test_source_policy_author_only_blocks_retrieval_despite_vector(self):
         first = preview_retrieval(
