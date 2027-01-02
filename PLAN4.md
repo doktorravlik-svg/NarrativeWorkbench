@@ -420,3 +420,34 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] Removed stale simulated-worker-claim copy from the same five locales. The UI now consistently says manual dispatch is unavailable until a production worker is connected; pending tasks are not leased. This matches the fail-closed `/api/memory-queue/run` behavior and avoids implying that a worker claim occurred.
 - [x] Re-parsed all eight locale JSON dictionaries and compared flattened key sets against English: zero missing and zero extra keys for ru/uk/de/fr/ja/ko/zh. Confirmed no locale retains the obsolete `simulates worker claim` hint.
 - [ ] CI triggered by the locale follow-up commit is pending; do not mark the i18n suite or full matrix green until the latest run completes.
+
+
+### W5 batching, bounded vector sync and queue recovery audit — 2027-01-02
+
+**Implemented on the active working branch**
+
+- [x] W5 `writing_source_policies` metadata is prefetched per source kind in bounded batches of 400 (`novelforge_runtime/retrieval_orchestrator.py`). The query fetches metadata only; no body text is loaded from this table. A query failure disables the entire W5 set for that pass.
+- [x] Added metadata-only prefilter for policy presence, character visibility, valid epistemic role, well-formed `known_by`, and current POV `can_inject`/`can_narrate`. A denied/malformed policy is rejected before the heavy canonical writing-source read.
+- [x] `_authorized_writing_source()` remains the final validator. It accepts an optional prefetched policy row to avoid its duplicate policy SELECT, but still reads the canonical source and checks `source_hash`, role/visibility, `known_by`, and ACL. Existing callers without the optional argument keep the original lookup behavior. Missing/stale policy still fails closed.
+- [x] Added W5 regressions for one-query batch loading of 25 policies, ACL prefilter before body reads, and policy-query failure. Existing real Adapter W5 retrieval tests remain in `tests/test_retrieval_vector_store.py`.
+- [x] Added bounded interactive vector encoding: `VectorIndex.sync(..., max_encode=16)` encodes at most 16 changed documents per preview/generation request while retaining the full current eligible set for pruning. Remaining changed eligible documents are picked up progressively on later requests; this is a bounded synchronous fallback, not a background worker.
+- [x] Enabled WAL mode for the vector sidecar and a 5-second SQLite busy timeout. The sidecar remains derived state containing vectors and hashes only; retrieval still filters by the fresh `eligible` map and exact content/policy hashes.
+- [x] Added tests for WAL/busy-timeout, 16-item progressive encoding, deferred count, and pruning of sources outside the current eligible set.
+- [x] Recovery audit found that expired leases were retried even when `hard_deadline_at` had expired. Claim recovery now quarantines at the hard deadline (or attempt limit), clears lease fields, and uses a token-fenced update. Added a regression for hard-deadline expiry below the attempt limit.
+- [x] Corrected an unrelated existing Core Prompt regression surfaced by CI: module entries without `enabled` no longer raise `KeyError`; `prompt.get("enabled", True)` is used consistently.
+
+**Still partial / not claimed complete**
+
+- [ ] W5 batch work has not yet been run through focused or full CI. The prefilter is only a rejection optimization; it is not an authorization grant. Final generation must continue to re-read canonical sources and revalidate in its fresh snapshot.
+- [ ] Background vector indexing is not implemented. The 16-document cap bounds interactive work and subsequent requests progressively fill the index; a real background indexer still needs bounded queueing, single-writer ownership, cancellation, shutdown, crash recovery and rebuild/prune semantics. Keep semantic retrieval opt-in and Auto lexical.
+- [ ] Recovery matrix still needs explicit tests for hard-deadline expiry under concurrent claim, process kill during a leased LLM call, user cancellation racing provider completion, and replay after source/policy changes. Existing claim/heartbeat/complete token fences and process/WAL tests cover portions, not the entire matrix.
+- [ ] Replay endpoint audit found a mismatch: `handle_memory_queue_replay_post()` directly resets the quarantined row to pending, bypassing `replay_quarantined_memory_task()`'s immutable-input, current-source and provider-pin checks. The Adapter replay method creates a new linked task generation, but durable `replay_reason` is not represented in the current 0.1.28 outbox schema. Do not mark replay audit complete; next schema/contract package must add reason persistence and route through the Adapter replay API.
+- [ ] Cancellation endpoint currently changes the durable row directly and does not signal a running synopsis worker/cancel event. This is safe only while no production synopsis dispatcher is active. Before enabling dispatch, cancellation must atomically invalidate the lease and signal the in-process worker/runtime request, with completion still fenced by status + lease token.
+- [ ] No production Synopsis Dispatcher or Safe Runner is connected. The HTTP run endpoint intentionally returns 503 without mutating the queue; `run_claimed_chapter_synopsis()` only processes a task already claimed by an explicit host caller. Interactive-generation priority/provider-role routing and scheduler lifecycle remain open.
+- [ ] Inspect accepted-draft pointer/parent lifecycle coverage in the W5 canonical source path before treating the proposed batch optimization as the complete authorization contract. The batch change deliberately does not bypass `_authorized_writing_source()` or alter FTS candidate discovery.
+
+**CI evidence**
+
+- Latest code commit at the time of this note: `5705ac3278051f4db0d89ca2b5877bf9b743ec99`.
+- Workflow run `53312385163` is the exact-head run currently in progress. Earlier run `53311702475` passed Windows cross-process storage and both SillyTavern 1.20.1/1.20.2 smoke jobs, but Adapter tests failed in `tests/test_presets.py` because `core_prompt.py` still indexed a missing `enabled` key. That regression has now been fixed in this package.
+- [ ] Wait for run `53312385163` and inspect all Adapter, Windows, SillyTavern and UI visual results before changing any item to DONE / recheck on HEAD. No local test pass is claimed.
