@@ -27,13 +27,13 @@ from typing import Any, Mapping
 DEFAULT_MODEL_NAME = "blink-int8"
 BLINK_REPO = "minishlab/blink-multilingual-64M-int8"
 
-# Source kind -> context layer that retrieval replenishes.
+# Writing sources are supplemental W5 retrieval, not memory layer L5.
+# L5 remains the deterministic accepted-summary layer in context.py.
 RETRIEVAL_LAYER_MAP: dict[str, str] = {
-    "ledger": "L4",
-    "scene_draft": "L5",
-    "chapter_draft": "L5",
-    "freeform_draft": "L5",
-    "scene_note": "L5",
+    "scene_draft": "W5",
+    "chapter_draft": "W5",
+    "freeform_draft": "W5",
+    "scene_note": "W5",
 }
 
 # Layers that remain deterministic/structural and are never vector candidates.
@@ -43,10 +43,24 @@ STRUCTURED_ONLY_LAYERS: tuple[str, ...] = ("L1", "L2", "L3")
 EMBED_CHAR_LIMIT = 4000
 
 
-def retrieval_layer_for(source_kind: str) -> str | None:
-    """Map a canonical source kind to its L1-L5 context layer (or None)."""
+def retrieval_layer_for(source_kind: str, rec_type: Any = None,
+                        epistemic_role: Any = None) -> str | None:
+    """Resolve the destination context layer for a canonical retrieval source.
+
+    Ledger rows are split exactly as in ContextMixin: knowledge/secret/clue
+    and character_belief/rumor belong to L4; other Canon state belongs to L3.
+    L3 remains structural and is deliberately not a retrieval candidate.
+    Accepted writing text and notes enter the supplemental W5 lane; they are
+    not mislabeled as memory-layer L5 summaries.
+    """
     if not isinstance(source_kind, str):
         return None
+    if source_kind == "ledger":
+        if rec_type is None:
+            return None
+        if rec_type in ("secret", "knowledge", "clue") or epistemic_role in ("character_belief", "rumor"):
+            return "L4"
+        return "L3"
     return RETRIEVAL_LAYER_MAP.get(source_kind)
 
 
@@ -196,7 +210,7 @@ class VectorIndex:
         finally:
             conn.close()
 
-    def stored_state(self, branch_uid: str, model_id: str) -> dict[tuple[str, str], tuple[str, str]]:
+    def stored_state(self, branch_uid: str, model_id: str) -> dict[tuple[str, str], tuple[str, str, str]]:
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT source_kind, source_uid, content_hash, policy_digest, layer "
