@@ -86,6 +86,13 @@ class BackupDownloadHttpTests(unittest.TestCase):
                      if p.name.startswith(".novelforge-backup-")]
         self.assertEqual(leftovers, [])
 
+    def test_backup_handler_streams_in_bounded_chunks(self):
+        import inspect
+        from novelforge_runtime.web_export_backup import handle_backup_download_get
+        source = inspect.getsource(handle_backup_download_get)
+        self.assertIn("stream.read(64 * 1024)", source)
+        self.assertNotIn("payload = stream.read()", source)
+
     def test_live_database_untouched_by_download(self):
         before = self.adapter.get_state_version("b1")
         with urlopen(self.base + "/api/backup/download", timeout=10) as resp:
