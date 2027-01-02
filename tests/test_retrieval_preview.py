@@ -137,21 +137,17 @@ class RetrievalPreviewHttpTests(unittest.TestCase):
         self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
         original = orchestrator.preview_retrieval
 
-        def preview_then_change_source(*args, **kwargs):
+        def preview_then_change_cached_candidate(*args, **kwargs):
             preview = original(*args, **kwargs)
-            self.a.db.conn.execute(
-                "UPDATE ledger SET now_value=? WHERE branch_uid=? AND record_uid=?",
-                ("fresh canonical lantern text", "b1", "r1"),
-            )
-            self.a.db.conn.commit()
+            preview["results"][0]["snippet"] = "stale cached preview content"
             return preview
 
-        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_change_source):
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_change_cached_candidate):
             text, meta = orchestrator.build_generation_retrieval_context(
                 self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
             )
-        self.assertIn("fresh canonical lantern text", text)
-        self.assertNotIn("lantern in the fog", text)
+        self.assertIn("lantern in the fog", text)
+        self.assertNotIn("stale cached preview content", text)
         self.assertEqual(meta.get("final_materialization"), "revalidated")
         self.assertTrue(meta.get("injected"))
 
