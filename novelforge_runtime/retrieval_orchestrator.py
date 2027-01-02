@@ -80,6 +80,37 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
             item = dict(row)
             ledger_by_uid[str(item.get("record_uid") or "")] = item
 
+    # W5 policy metadata is prefetched in bounded per-kind batches. It contains
+    # no body text. A failed query invalidates the whole W5 set for this pass.
+    w5_kinds = ("scene_draft", "chapter_draft", "freeform_draft", "scene_note")
+    w5_uids = {
+        kind: sorted({str(row.get("source_uid")) for row in canonical or []
+                      if row.get("source_kind") == kind and row.get("source_uid")})
+        for kind in w5_kinds
+    }
+    policy_by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    policy_query_failed = False
+    for kind, source_uids in w5_uids.items():
+        for offset in range(0, len(source_uids), 400):
+            batch = source_uids[offset:offset + 400]
+            placeholders = ",".join("?" for _ in batch)
+            try:
+                rows = adapter.db.query(
+                    "SELECT source_kind,source_uid,visibility,epistemic_role,known_by,"
+                    "source_hash,policy_revision FROM writing_source_policies "
+                    "WHERE branch_uid=? AND source_kind=? AND source_uid IN (" +
+                    placeholders + ")",
+                    (branch_uid, kind, *batch))
+            except Exception:
+                policy_query_failed = True
+                break
+            for policy_row in rows:
+                item = dict(policy_row)
+                policy_by_key[(str(item.get("source_kind") or kind),
+                               str(item.get("source_uid") or ""))] = item
+        if policy_query_failed:
+            break
+
     docs: list[dict[str, Any]] = []
     for row in canonical or []:
         kind = row.get("source_kind")
@@ -115,22 +146,39 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
             }
         else:
             layer = retrieval_layer_for(kind)
-            if layer != "W5":
+            if layer != "W5" or policy_query_failed:
+                continue
+            policy = policy_by_key.get((str(kind), str(uid)))
+            if policy is None:
+                continue
+            # Cheap metadata-only ACL prefilter. This is not authorization:
+            # canonical source/hash/status/parent checks still run below.
+            if (policy.get("visibility") != "character"
+                    or policy.get("epistemic_role") not in
+                    ("unspecified", "world_fact", "character_belief", "rumor")
+                    or policy.get("epistemic_role") == "author_knowledge"):
+                continue
+            try:
+                known = json.loads(policy.get("known_by") or "[]")
+                if (not isinstance(known, list)
+                        or any(not isinstance(x, str) or not x.strip() for x in known)
+                        or len(set(known)) != len(known)
+                        or (policy.get("epistemic_role") in ("character_belief", "rumor") and not known)):
+                    continue
+                acl_record = dict(policy, rec_type="writing_source")
+                allowed, _ = adapter.acl.can_inject(acl_record, pov_char, participants)
+                if not allowed or not adapter.acl.can_narrate(acl_record, pov_char):
+                    continue
+            except Exception:
                 continue
             try:
                 canonical_row = adapter._authorized_writing_source(
-                    branch_uid, kind, uid, pov_char, participants)
+                    branch_uid, kind, uid, pov_char, participants,
+                    policy_override=policy)
             except Exception:
                 canonical_row = None
             if canonical_row is None:
                 continue
-            prows = adapter.db.query(
-                "SELECT visibility,epistemic_role,known_by,source_hash,policy_revision "
-                "FROM writing_source_policies WHERE branch_uid=? AND source_kind=? AND source_uid=?",
-                (branch_uid, kind, uid))
-            if len(prows) != 1:
-                continue
-            policy = dict(prows[0])
             text = canonical_row.get("body")
         if not isinstance(text, str) or not text.strip():
             continue
