@@ -1,8 +1,8 @@
-> **Current-state audit — 2027-01-01:** This document's advisory-only / no-runtime-wiring decision remains the design baseline. The current branch now contains a call to build_generation_module_context() from Runtime.generate(), which is a code/design mismatch, not evidence of user approval. Treat module-context generation injection as BLOCKED pending explicit reconciliation; do not enable or describe it as an approved production behavior. See PLAN4.md.
+> **Current-state audit — 2027-01-02:** The explicit advisory-only decision is now enforced in code. An unintended Runtime.generate() call to build_generation_module_context() was found and removed; the runtime no longer imports or invokes that builder and cannot append a Module Context block. A regression in tests/test_standalone_runtime.py asserts the builder is not called and no Module Context enters the system prompt. The preview helper and /api/module-policy/context-preview remain available for inspection only. Injection/blocking remains BLOCKED pending a separate user-approved design decision. See PLAN4.md and remaining-plan-2-3-4-consolidated.md.
 
 # Module Context Injection Design (3C, design-only)
 
-Status: **design draft (no runtime wiring)**.  
+Status: **design draft; advisory preview only, no runtime injection**.  
 User decision (2026-12-30, recorded in `remaining-plan-2-3-4-consolidated.md`): keep `module_policy` **advisory-only** until module-context injection is designed. Do not wire generation blocking by `missing_required` into `/api/generate`, and do not inject module contexts into generation until this design is accepted.
 
 This document designs how "module profiles" (`novelforge_runtime/module_policy.py`) could become real, budgeted context/prompt inputs. It does **not** authorize implementation beyond the existing advisory preview.
