@@ -1964,3 +1964,10 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added Node regression for cascade teardown failure, documenting truthful partial states when a dependent destroy() throws (`tests/test_feature_registry.mjs`).
 - [x] Audited Navigator/Corkboard context-menu extension points: existing object IDs and command handlers can be reused without parallel mutation logic.
 - [ ] Expanded tests and exact-HEAD CI are not yet run. Per-feature destroy/rebind matrix and object context menu implementation remain open; see PLANUI.md UI-3.1 and UI-6.1.
+
+
+## UI continuation — shared Move-to dialog API (2027-01-02)
+
+- [x] Exported Navigator's existing Move-to dialog as a narrow API and injected it into Corkboard; all move safety checks remain in Navigator's existing implementation.
+- [ ] Corkboard does not yet expose the context-menu action; object-menu implementation and keyboard/browser acceptance remain open.
+- [ ] Exact-HEAD test/CI evidence and local visual acceptance are required before closing UI-6.
