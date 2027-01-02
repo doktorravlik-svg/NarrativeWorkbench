@@ -380,6 +380,7 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] retrieval_vector_store.py: collect eligible finite vectors into one NumPy matrix and score with matrix multiplication; preserve deterministic score/UID ordering. Added a regression that verifies one batch stack is used for multiple eligible vectors.
 - [x] module_context.py: batch continuity fact, event and event-linked Ledger reads in bounded IN pages; retain per-record POV/ACL checks and fail-closed empty results on query failure. Added a query-shape regression proving the three batched reads replace per-item SELECTs.
 - [x] exporter_office.py: strip XML 1.0-forbidden control code points from compiled Markdown and PDF metadata before ReportLab parses the document. Added a PDF regression with NUL and other forbidden controls.
+- [x] web_helpers.py: synchronize lazy per-server PresetStore and NarrativeStylePresetStore construction with a per-server initialization lock (guarded lock creation plus double-check). Added an eight-thread singleton regression.
 - [x] web_export_backup.py: stream verified backup snapshots in 64 KiB chunks with an exact Content-Length; the complete DB is no longer read into one RAM buffer. Added an integration-source regression.
 - [x] runtime.py: extract sampling/reasoning dialect preparation into NovelForgeRuntime.prepare_profile(). generate() uses the shared method; LLM Canon Extract, inline rewrite and provider probe now use it too. Agent Role already routes through runtime.generate() and did not need a duplicate implementation. Added tests for strict API reasoning, template kwargs, slash-think and tag-think.
 - [x] Canon Extract and inline rewrite now encode manuscript source text as a JSON string in the user message instead of embedding it inside static XML-like closing tags.
@@ -391,7 +392,7 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] Agent Role is not one of the raw-profile bypasses: AgentRoleRunner.run() invokes writer_runtime.generate(). The direct bypasses were Canon Extract, inline rewrite and provider probe; those now call the shared preparation method.
 - [x] WebJobs.request_cancel_all() already sets each active Canon Extract and rewrite job's cancel_event; their direct provider calls receive that event. Adding runtime.cancel_generation() for those UIDs would not replace this provider cancellation contract.
 - [x] MCP IPv6-mapped address handling: default loopback validation now evaluates the mapped IPv4 address, accepting ::ffff:127.0.0.1 as loopback and rejecting mapped non-loopback addresses. Added both regressions. --allow-remote-api still intentionally opts out of the loopback restriction.
-- [ ] Continue verifying medium/low items individually: tension-curve query shape, runtime observer auto-repair result state, genre suggestion map (if present in current source), and server-store lazy initialization.
+- [ ] Continue verifying medium/low items individually: tension-curve query shape, runtime observer auto-repair result state, genre suggestion map (if present in current source), and 
 
 **Verification boundary**
 
