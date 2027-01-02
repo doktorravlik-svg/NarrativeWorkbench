@@ -374,6 +374,7 @@ def preview_retrieval(
         "dropped": dropped,
         "drop_reason_counts": reason_counts,
         "estimated_tokens": used,
+        "source_state_version": int(state_version),
         "notes": notes,
     }
 
@@ -474,15 +475,106 @@ def build_generation_retrieval_context(
     results = preview.get("results") or []
     if not results:
         return None, meta
+
+    # Preview rankings are advisory. Re-read every selected source from
+    # canonical storage under one fresh snapshot immediately before prompt
+    # assembly; never inject the preview's cached snippet directly.
+    preview_version = preview.get("source_state_version")
+    if type(preview_version) is not int:
+        meta["final_materialization"] = "missing_preview_revision"
+        meta["results_count"] = 0
+        return None, meta
+
+    fresh_results = []
+    try:
+        with adapter.db.read_snapshot():
+            current_rows = adapter.db.query(
+                "SELECT state_version FROM branches WHERE branch_uid=?",
+                (branch_uid,))
+            if (len(current_rows) != 1
+                    or type(current_rows[0]["state_version"]) is not int
+                    or current_rows[0]["state_version"] != preview_version):
+                meta["final_materialization"] = "stale_branch_revision"
+                meta["results_count"] = 0
+                return None, meta
+
+            for item in results:
+                if not isinstance(item, dict):
+                    continue
+                kind = item.get("source_kind")
+                uid = item.get("source_uid")
+                if not isinstance(kind, str) or not isinstance(uid, str) or not uid:
+                    continue
+                if kind == "ledger":
+                    rows = adapter.db.query(
+                        "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=? "
+                        "AND lifecycle_state='active' AND assertion_status='active'",
+                        (branch_uid, uid))
+                    if len(rows) != 1:
+                        continue
+                    record = dict(rows[0])
+                    try:
+                        allowed, _ = adapter.acl.can_inject(record, pov_for_retrieval, participants)
+                        allowed = bool(allowed and adapter.acl.can_narrate(record, pov_for_retrieval))
+                    except Exception:
+                        allowed = False
+                    if not allowed:
+                        continue
+                    current_text = record.get("now_value")
+                else:
+                    try:
+                        canonical = adapter._authorized_writing_source(
+                            branch_uid, kind, uid, pov_for_retrieval, participants)
+                    except Exception:
+                        canonical = None
+                    if canonical is None:
+                        continue
+                    current_text = canonical.get("body")
+                if not isinstance(current_text, str) or not current_text.strip():
+                    continue
+                fresh = dict(item)
+                fresh["snippet"] = _clip(current_text, 240)
+                fresh_results.append(fresh)
+    except Exception:
+        meta["final_materialization"] = "failed_closed"
+        meta["results_count"] = 0
+        return None, meta
+
+    if not fresh_results:
+        meta["final_materialization"] = "no_current_authorized_sources"
+        meta["results_count"] = 0
+        return None, meta
+
+    cap = settings["budget_tokens"] if budget_tokens is None else budget_tokens
+    if type(cap) is not int or not 0 <= cap <= 50000:
+        cap = 1200
+    used = 0
+    bounded_results = []
+    for item in fresh_results:
+        snippet = item["snippet"]
+        cost = _est_tokens(snippet)
+        if used + cost > cap:
+            continue
+        used += cost
+        bounded_results.append(item)
+    if not bounded_results:
+        meta["final_materialization"] = "current_sources_over_budget"
+        meta["results_count"] = 0
+        meta["estimated_tokens"] = 0
+        return None, meta
+
     lines = [
         "[Retrieval Context]",
         f"mode: {preview.get('effective_mode') or effective_mode}",
     ]
     if preview.get("degraded"):
         lines.append(f"degraded: {preview.get('degraded_reason') or 'true'}")
-    for item in results:
+    for item in bounded_results:
         layer = item.get("layer") or retrieval_layer_for(item.get("source_kind")) or ""
         lines.append(f"- [{layer}/{item.get('source_kind')}] {item.get('title') or item.get('source_uid')}: {item.get('snippet') or ''}")
     text = "\n".join(lines)
+    meta["results_count"] = len(bounded_results)
+    meta["estimated_tokens"] = used
+    meta["final_materialization"] = "revalidated"
     meta["injected"] = True
     return text, meta
