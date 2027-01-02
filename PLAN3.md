@@ -2077,3 +2077,10 @@ This block supersedes older statements above that say generation wiring is absen
 - [ ] Full Hybrid benchmark still requires repeated same-corpus FTS/dense/sparse/RRF runs, representative RU/UK/EN/JA/ZH cases, hard negatives/no-answer, ACL/branch/stale/secret decoys, p50/p95, memory/index/rebuild cost and zero leakage.
 
 Decision rationale and detailed reconciliation: remaining-plan-2-3-4-consolidated.md, docs/HYBRID_RETRIEVAL_RUNBOOK.md and docs/HYBRID_NARRATIVE_MEMORY_2026-12-27.md.
+
+### Hybrid final materialization regression expansion — 2027-01-02
+
+- [x] Added chapter accepted-pointer revocation after preview.
+- [x] Added freeform accepted-pointer revocation after preview.
+- [x] Added a real second SQLite connection that advances the branch revision after preview; generation must drop all candidates as `stale_branch_revision`.
+- [ ] Exact-HEAD adapter CI for these tests is pending. Broader multi-connection source-policy and lifecycle stress coverage remains open.
