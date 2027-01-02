@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from novelforge_runtime.core_prompt import build_core_prompt
 from novelforge_runtime.presets import (
     PresetError,
     PresetNotFoundError,
@@ -255,6 +256,7 @@ class PresetSystemTests(unittest.TestCase):
     def test_clean_import_is_lossless_and_exports_st_only(self) -> None:
         foreign = _foreign_st_preset()
         saved = self.store.import_sillytavern(json.dumps(foreign).encode("utf-8"), name_override="Clean ST")
+        self.assertEqual(saved["name"], "Clean ST")
         self.assertTrue(saved["clean_import"])
         self.assertIn("style_restrained_literary", saved["st_original_ids"])
         self.assertIn("my_st_scene_voice", saved["st_original_ids"])
@@ -294,6 +296,13 @@ class PresetSystemTests(unittest.TestCase):
         self.assertEqual(rby["my_st_scene_voice"]["content"], "{{char}} custom scene voice")
         self.assertIn("chatHistory", [p["identifier"] for p in reexport["prompts"]])
         self.assertIn("worldInfoBefore", [p["identifier"] for p in reexport["prompts"]])
+
+    def test_core_prompt_order_enabled_does_not_require_module_enabled_key(self) -> None:
+        core = {
+            "prompts": [{"identifier": "optional_module", "content": "Module text"}],
+            "prompt_order": [{"identifier": "optional_module", "enabled": True}],
+        }
+        self.assertEqual(build_core_prompt(core), "Module text")
 
     def test_real_baseline_resolves_all_catalog_templates(self) -> None:
         """Regression: the shipped baseline stores pick_one as a LIST of
