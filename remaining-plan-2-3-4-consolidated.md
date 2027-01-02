@@ -942,3 +942,16 @@ A second source audit found that Runtime.generate() still called build_generatio
 **Why:** module context is auxiliary and may summarize continuity, events, facts or graph data. Without a separately approved ordering, token budget, mode/POV contract and clear provenance, it could duplicate the primary context or disclose author-only/off-POV information. The recorded user decision therefore keeps it as preview-only; do not re-enable prompt injection or missing_required generation blocking without a new explicit decision.
 
 Exact-HEAD CI for the removal and regression test is pending.
+
+## UI plan continuation — 2027-01-02
+
+Detailed execution ledger is `PLANUI.md`; this section records only the cross-plan dependencies and current evidence.
+
+- [x] UI-2: compacted Freeform documents in Navigator using a collapsed native disclosure while preserving `#documents`, `#refreshDocs`, `#newDocument`, and `#createDocument`. The branch selector and manuscript hierarchy remain visible because they are primary navigation anchors.
+- [x] UI-3 source contracts now cover all five real `destroy()` modules: Help, Scene HUD, Writer Block, Selection Menu and Corkboard. Corkboard repeated bind first removes the previous board handlers; destroy removes toolbar/menu handlers and Sortable instances. No empty `destroy()` methods are added to the other 32 registrations.
+- [~] UI-2 remains partial: full Navigator hierarchy density and Lore tools grouping need a further UX pass; Inspector has four semantic groups; internal scroll regions are in place. Browser responsive/keyboard/high-contrast and locale acceptance remain unrun.
+- [~] UI-3 remains partial: static teardown contracts are not equivalent to runtime lifecycle behavior. Help has a browser disable/re-enable test; Scene HUD, Writer Block, Selection Menu and Corkboard still need explicit runtime bind/destroy/rebind coverage.
+- [ ] Exact-HEAD UI source, Node, i18n and Playwright tests after this change batch; separate visual workflow must be recorded independently from backend CI.
+- [ ] Local Windows browser + SillyTavern 1.20.2 + KoboldCPP acceptance remains open.
+
+**Rationale:** retain always-visible high-frequency branch and hierarchy navigation; collapse lower-frequency Freeform document creation/list controls, preserving mounted DOM IDs and existing controller ownership. This reduces initial pane height without adding a second implementation or changing API semantics. Registry unloadability remains truthful: only modules with real cleanup are unloadable.
