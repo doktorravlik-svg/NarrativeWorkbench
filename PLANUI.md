@@ -322,3 +322,4 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Changed `.github/workflows/ui-visual-e2e.yml` from manual-only to run on pushes to `work/novelforge-output-contract-e1-e8`, retaining `workflow_dispatch`.
 - [~] First automatic run `53278994626` is queued at `ae67c4bde8a39876b9273c3f3f714af9d35cd587`; visual E2E is not yet passed.
 - [ ] Keep backend contract CI and Playwright visual CI as separate gates; both must be green at the final UI SHA.
+- [x] Added a Playwright browser test for `#documentsPanel`: verifies collapsed initial state, one instance of every preserved controller target, pointer expansion, visible controls, and keyboard Space collapse. This is behavioral coverage, not a visual acceptance pass by itself.
