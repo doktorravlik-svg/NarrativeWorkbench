@@ -239,7 +239,8 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Made scene cards focusable so ContextMenu / Shift+F10 can be used without relying on a nested button.
 - [ ] Verify high-contrast/focus/viewport behavior in a real browser at desktop and narrow widths.
 - [ ] Verify feature disable/re-enable cleanup and run targeted Python/Node tests plus exact-HEAD CI. Browser visual acceptance remains open.
-- [ ] Navigator object menu, Candidate/Lore/Quick Idea audits and full RU/UK/EN acceptance remain open.
+- [x] Navigator object menu implemented in UI-6.5; Candidate/Lore/Quick Idea action audit completed in UI-6.4.
+- [ ] Full RU/UK/EN verification and browser acceptance remain open.
 
 
 ## UI-6.4. P2 action/precondition audit — 2027-01-02
