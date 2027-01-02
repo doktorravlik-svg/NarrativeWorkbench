@@ -833,3 +833,12 @@ Still open (do not mark complete):
 - [ ] UI-3 per-feature listener ownership and destroy/rebind matrix, including repeated activation and asynchronous stale response/error/empty states.
 
 **Status rule:** this dated block is the current UI reconciliation; older [ ] rows and 2026-12-30 snapshot statements are retained as historical evidence and are not current backlog instructions. Detailed execution ledger: PLANUI.md; UI summary: PLAN3.md.
+
+
+
+## Navigator context-menu localization follow-up — 2027-01-02
+
+- [x] Implemented translations for Navigator object menu label, Open / select, stale menu context, and stale Move dialog in all eight locale files (en, ru, uk, de, fr, ja, ko, zh).
+- [x] Added a source regression to check key presence in all eight dictionaries and prevent non-English entries from silently copying English.
+- [ ] Exact-HEAD CI for this locale/test change is pending; browser language switching and accessibility acceptance remain NOT RUN.
+- This closes the missing-string implementation only; it does not close the broader manual locale/UI acceptance gate.
