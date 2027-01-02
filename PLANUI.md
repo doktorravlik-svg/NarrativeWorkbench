@@ -248,3 +248,14 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] **Lore entities:** entity cards open the existing Entity Popover; “Open in Lore” already routes through `openInLore()`, which filters, highlights and focuses the entity. No separate edit/relationship command is currently exposed on the card. Keep the existing click/popover route.
 - [x] **Quick Idea Inbox:** Promote is available only when the item is promotable and requires a target Scene UID; Archive is limited to Candidate/Review; Restore is limited to archived items. Mutations serialize through `withQuickIdeaMutation`, fetch the current branch version and preserve audit/history. Keep these lifecycle actions in the Inbox rather than duplicating them in a global menu.
 - [x] Conclusion: no additional P2 context-menu entries are justified by the current UI action map. Revisit only if the cards gain a new non-destructive action that is otherwise hard to discover.
+
+
+## UI-6.5. Navigator hierarchy context menu — 2027-01-02
+
+- [x] Added context actions for Book / Chapter / Scene: Open/select; valid Add child (Book → Arc/Chapter, Chapter → Scene); Move to… only for Chapter/Scene; Archive for all three.
+- [x] Commands delegate to existing `selectHierarchyTarget`, `addHierarchy`, `openMoveMenu` and `changeWritingLifecycle`; Archive still requires the existing impact preview, confirmation and audit reason.
+- [x] Added mouse and ContextMenu / Shift+F10 entry points, arrow/Home/End navigation, Escape/outside/scroll/resize/blur dismissal and focus restoration.
+- [x] Menu actions validate branch, navigation epoch and object existence before dispatch.
+- [x] Hardened Add and Move dialogs so branch/target changes while prompts are open abort rather than applying to a different context; Move rechecks after version lookup.
+- [ ] Add/verify RU/UK/EN labels and browser tests for focus, viewport positioning, archive impact flow, and branch switching.
+- [ ] Exact-HEAD CI and browser visual acceptance remain pending.
