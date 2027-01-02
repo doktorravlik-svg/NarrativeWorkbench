@@ -117,7 +117,7 @@ CI PASS не заменяет локальную проверку в устан�
 | Этап | Работа | Статус |
 |---|---|---|
 | UI-0 | Инвентаризация и фиксация найденного DB status regression | PARTIAL — этот план фиксирует исходное состояние |
-| UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting CI recheck; local browser not run |
+| UI-1 | Исправить DB/Adapter status и добавить регрессионные тесты | IMPLEMENTED — awaiting exact-head CI recheck; local browser not run |
 | UI-2 | Перестроить панели без удаления функциональности | PARTIAL — first CSS slice committed; semantic group navigation and visual acceptance remain |
 | UI-3 | Аудит всех feature links, handlers, API и state transitions | PARTIAL — начат source audit, полного графа ещё нет |
 | UI-4 | Автоматические тесты, CI и visual E2E | NOT RUN |
