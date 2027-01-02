@@ -144,9 +144,16 @@ def handle_drafts_get(handler, adapter, query) -> None:
         raise ValueError("target_type must be freeform, scene or chapter")
     if not branch_uid or not target_uid:
         raise ValueError("branch_uid and target_uid are required")
+    version_before = adapter.get_state_version(branch_uid)
     drafts = (adapter.list_freeform_drafts(branch_uid, target_uid) if target_type == "freeform"
               else adapter.list_drafts(branch_uid, target_type, target_uid))
-    handler._send(200, {"ok": True, "drafts": drafts})
+    version_after = adapter.get_state_version(branch_uid)
+    if version_before != version_after:
+        handler._send(409, {"ok": False, "error": "branch changed while loading Candidates",
+                            "code": "stale_analysis"})
+        return
+    handler._send(200, {"ok": True, "drafts": drafts,
+                        "state_version": version_after})
 
 def handle_continuity_index_get(handler, adapter, query) -> None:
     branch_uid = (query.get("branch_uid") or [""])[0]
