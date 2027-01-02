@@ -966,3 +966,4 @@ UI visual E2E is no longer manual-only: `.github/workflows/ui-visual-e2e.yml` no
 - [x] Added a real second SQLite connection that advances the branch revision after preview; generation must drop all candidates as `stale_branch_revision`.
 - [ ] Exact-HEAD adapter CI for these tests is pending. Broader multi-connection source-policy and lifecycle stress coverage remains open.
 - [x] Navigator disclosure open/closed state now persists in UIPrefs via validated `navSections`, including existing stable-ID Quick Idea, Export, Import and Lore policy details; unknown/malformed keys are discarded. Added Node round-trip/validation test and Playwright reload + keyboard persistence assertions. Exact-HEAD CI remains pending.
+- [x] Normal Adapter + Strict Contract CI now always runs UI JavaScript/registration source contracts, UIPrefs disclosure round-trip tests and UI locale parity tests. Browser visual E2E remains a separate workflow.
