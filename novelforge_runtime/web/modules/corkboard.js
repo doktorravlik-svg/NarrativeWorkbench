@@ -186,9 +186,9 @@ export function createCorkboardFeature(deps) {
     objectMenuReturnFocus = null;
   }
 
-  function currentSceneContext(sceneUid, chapterUid, branchUid) {
-    const current = captureNavigationContext(state);
-    if (!current || current.branch !== branchUid || state.branch !== branchUid) return false;
+  function currentSceneContext(sceneUid, chapterUid, navigationContext) {
+    if (!navigationContext?.branch || state.branch !== navigationContext.branch
+      || !isNavigationContextCurrent(state, navigationContext)) return false;
     const scenes = state.hierarchyCache?.scenes;
     return Array.isArray(scenes) && scenes.some(scene => scene.scene_uid === sceneUid && scene.chapter_uid === chapterUid);
   }
@@ -197,7 +197,7 @@ export function createCorkboardFeature(deps) {
     const sceneUid = card?.dataset?.corkScene;
     const chapterUid = card?.dataset?.corkChapter;
     const context = captureNavigationContext(state);
-    if (!sceneUid || !chapterUid || !context?.branch || !currentSceneContext(sceneUid, chapterUid, context.branch)) return;
+    if (!sceneUid || !chapterUid || !context?.branch || !currentSceneContext(sceneUid, chapterUid, context)) return;
     closeObjectMenu(false);
     const menu = el("div", "nf-object-context-menu");
     menu.id = "nfCorkboardContextMenu";
@@ -210,7 +210,7 @@ export function createCorkboardFeature(deps) {
       button.addEventListener("click", () => {
         const saved = objectMenuContext;
         closeObjectMenu(false);
-        if (!saved || !currentSceneContext(saved.sceneUid, saved.chapterUid, saved.branchUid)) {
+        if (!saved || !currentSceneContext(saved.sceneUid, saved.chapterUid, saved.navigationContext)) {
           setStatus(t("app.writingViews.corkboard.staleContext", "Scene or branch changed. Reopen the menu."), true);
           return;
         }
@@ -228,7 +228,7 @@ export function createCorkboardFeature(deps) {
     addAction(t("navigator.move.moveTo", "Move to…"), "move");
     document.body.append(menu);
     objectMenu = menu;
-    objectMenuContext = { sceneUid, chapterUid, branchUid: context.branch };
+    objectMenuContext = { sceneUid, chapterUid, navigationContext: context };
     objectMenuReturnFocus = returnFocus;
     const left = Math.max(8, Math.min(x, window.innerWidth - 220));
     const top = Math.max(8, Math.min(y, window.innerHeight - 110));
