@@ -2062,3 +2062,18 @@ Still open:
 - [ ] Module-context injection remains BLOCKED by the advisory-only design decision in `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`; do not conflate it with Hybrid Memory retrieval or treat the runtime call as approved.
 
 **Benchmark distinction:** `p2_report_20270102_101808.json` is a 32-document synthetic Adapter morphology/short-query run with 13 result records. It tests Lane A morphology and Lane B short/CJK literal fallback; it is not a Hybrid Memory vector/RRF benchmark and does not close any Hybrid Memory production gate. Full measurements and limitations are in `docs/HYBRID_RETRIEVAL_RUNBOOK.md`.
+
+## Current Hybrid Memory + SillyTavern 1.20.2 reconciliation — 2027-01-02
+
+This block supersedes older statements above that say generation wiring is absent or final materialization still uses cached preview text. Historical entries are retained for traceability.
+
+- [x] Opt-in retrieval orchestration is wired to Runtime.generate(); default remains off and Auto remains lexical, so model loading is never implicit.
+- [x] Final materialization now rechecks branch state version and reads canonical selected Ledger/writing text under one fresh SQLite read snapshot. It rechecks Ledger lifecycle/assertion/ACL and writing Source Policy/ACL, parent lifecycle, accepted pointers and scene placement before injection.
+- [x] Corrected layer semantics after source audit: L1 working scene, L2 POV-filtered events, L3 INIT/Canon, L4 ACL-approved knowledge/secret/clue/belief/rumor, L5 accepted summaries; supplementary accepted prose/notes are W5, not L5. L3 Canon and unclassified Ledger rows are excluded from the supplemental retriever.
+- [x] Added regressions for L3 exclusion, L4 knowledge classification, W5 writing retrieval and sidecar layer relabeling without re-embedding. Dedicated writing-source revocation/parent lifecycle/placement and concurrent second-connection race coverage remain open.
+- [x] SillyTavern 1.20.2 exact-source patch apply/reverse/syntax checks passed in the Adapter job; separate pinned 1.20.2 native-loader/provider-wire smoke passed in Actions run 53274779890 at upstream ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4. The 1.20.1 native smoke also passed in that run.
+- [ ] Real browser extension generation with production Adapter/SQLite ACL and actual local KoboldCPP provider capture remain local acceptance gates.
+- [ ] Exact-HEAD CI for the 2027-01-02 layer-classification correction is pending; keep Hybrid Memory PARTIAL / experimental until the new CI and remaining race/benchmark gates pass.
+- [ ] Full Hybrid benchmark still requires repeated same-corpus FTS/dense/sparse/RRF runs, representative RU/UK/EN/JA/ZH cases, hard negatives/no-answer, ACL/branch/stale/secret decoys, p50/p95, memory/index/rebuild cost and zero leakage.
+
+Decision rationale and detailed reconciliation: remaining-plan-2-3-4-consolidated.md, docs/HYBRID_RETRIEVAL_RUNBOOK.md and docs/HYBRID_NARRATIVE_MEMORY_2026-12-27.md.
