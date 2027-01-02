@@ -300,3 +300,19 @@ CI PASS не заменяет локальную проверку в устан�
 - [~] This is a source inventory, not proof that all five destroyable features survive repeated bind/destroy/bind without leaked handlers or orphaned DOM. Corkboard and Selection Menu have explicit cleanup paths; Help / Scene HUD / Writer Block still need targeted lifecycle tests.
 - [ ] Add per-feature lifecycle tests for the five real destroy() implementations and audit whether any no-destroy module has a product requirement for runtime unloading. Only implement additional destroy() where there is a real toggle/unload use case.
 - [ ] Exact-HEAD CI for the current locale/test/document batch is pending; browser visual acceptance remains NOT RUN.
+
+## UI continuation — Navigator compaction and lifecycle source contracts (2027-01-02)
+
+**Verified prior backend gate:** exact HEAD `e07b53e40f4769a17dbdfca3ec12e8baac748237` passed Actions run `53275634804` (adapter-tests, Windows cross-process storage, pinned SillyTavern 1.20.1 and 1.20.2 native loader/provider-wire jobs). This PASS predates the UI changes below and must not be reused as their test result.
+
+- [x] Navigator → Manuscript: Freeform documents is now a collapsed-by-default native disclosure section (`#documentsPanel`). The original `#documents`, `#refreshDocs`, `#newDocument`, and `#createDocument` IDs remain unchanged and mounted; no controller/API behavior was moved or duplicated.
+- [x] Added source regression checks for collapsed default structure, preserved controller targets and keyboard-visible focus style.
+- [x] Extended UI-3.2 source-level teardown contracts for all real unloadable modules: Help and Scene HUD existing checks; Writer Block listener/context reset; Selection Menu document interceptor + transient menu cleanup; Corkboard control/menu/Sortable cleanup and replacement of prior board listeners on repeated bind.
+- [x] Reconfirmed why no empty `destroy()` methods are added to the other 32 features: Registry correctly refuses runtime disable for modules without a real teardown contract; inventing a no-op destroy would make the UI claim safe unloading while leaving listeners/observers behind.
+- [~] UI-2 remains PARTIAL: four Inspector groups and bounded scrolling are implemented; Freeform documents now compacted. Remaining Navigator hierarchy density, Lore tool grouping and real desktop/narrow/mobile visual review remain open. Keep frequently used branch and hierarchy selection visible.
+- [~] UI-3 remains PARTIAL: five destroyable modules have source contracts, but only Help currently has a browser disable/re-enable behavior test. Add/extend real bind → destroy → bind → repeated activate browser coverage for Scene HUD, Writer Block, Selection Menu and Corkboard, including pending async work and stale navigation.
+- [ ] Run `tests/test_authoring_ui_js.py`, `tests/test_authoring_ui_visual_e2e.py`, `tests/test_feature_registry.mjs`, `tests/test_ui_i18n.py` and full exact-HEAD Actions after this batch.
+- [ ] Separate Playwright workflow `ui-visual-e2e.yml` on the final UI SHA; test desktop, 1280px, 1024px and narrow/mobile, keyboard-only, focus return, high contrast, RU/UK/EN, no horizontal overflow and persisted pane/group state.
+- [ ] Local Windows browser + SillyTavern 1.20.2 + KoboldCPP acceptance remains operator-only and is not inferred from CI.
+
+**Design rationale:** collapse secondary Freeform document controls, not the primary branch/hierarchy controls. The native `details/summary` keeps keyboard/touch access and preserves the original mounted IDs, so existing modules retain their references. Avoid hiding controls with CSS-only tricks or moving them into a duplicate panel. Long dynamic output keeps bounded internal scrolling; the editor retains width priority. The five genuine teardown implementations remain the only currently unloadable modules until other modules have a real runtime unload requirement and complete cleanup logic.
