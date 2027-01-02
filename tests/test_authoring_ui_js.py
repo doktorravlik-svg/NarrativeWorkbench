@@ -168,7 +168,14 @@ assert "aaPopoverFallback" in _app_js and 'typeof pop.showPopover === "function"
     "app.js must feature-gate the Aa popover fallback (no UA sniffing)"
 html += "\\n" + "\\n".join(scripts)  # Include imported modules for static behavior assertions
 assert 'id="workspace"' in html and 'id="navigatorPane"' in html and 'id="writingPane"' in html and 'id="inspectorPane"' in html, "Authoring Desk must expose the three-pane workspace"
-assert all(x in html for x in ('data-inspector-tab="scene"', 'data-inspector-tab="agents"', 'data-inspector-tab="candidates"', 'data-inspector-tab="checks"')), "Inspector must expose all four tabs"
+assert all(x in html for x in ('data-inspector-tab="scene"', 'data-inspector-tab="agents"', 'data-inspector-tab="candidates"', 'data-inspector-tab="checks"', 'data-inspector-tab="generate"')), "Inspector must expose all five existing tabs"
+_inspector_tabs = re.findall(r'<button\\b(?=[^>]*\\bdata-inspector-tab="([^"]+)")(?=[^>]*\\baria-controls="([^"]+)")[^>]*>', html)
+_inspector_panels = re.findall(r'<section\\b(?=[^>]*\\bdata-inspector-panel="([^"]+)")(?=[^>]*\\bid="([^"]+)")(?=[^>]*\\baria-labelledby="([^"]+)")[^>]*>', html)
+assert len(_inspector_tabs) == 5 and len(_inspector_panels) == 5, "Inspector must retain five one-to-one tab/panel pairs"
+_panel_by_id = {panel_id: (name, labelledby) for name, panel_id, labelledby in _inspector_panels}
+for _name, _panel_id in _inspector_tabs:
+    assert _panel_id in _panel_by_id and _panel_by_id[_panel_id][0] == _name, f"Inspector tab {_name} must control its matching panel"
+    assert _panel_by_id[_panel_id][1] == "tab" + _name.title(), f"Inspector panel {_panel_id} must label itself from its tab"
 assert "function setInspectorTab" in html and "ArrowRight" in html, "Inspector tabs must support keyboard navigation"
 assert "writeUIPreferences" in html and "readUIPreferences" in html and "novelforge.ui.v1" in scripts[4], "Workspace preferences must use shared state module"
 assert "export function createNavigator" in scripts[5] and "async function loadHierarchy" in scripts[5] and "async function selectDocument" in scripts[5], "Navigator module must own branch tree and document selection"
