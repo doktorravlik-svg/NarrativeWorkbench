@@ -198,12 +198,14 @@ class VectorIndex:
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as conn:
+            conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(_SCHEMA)
             conn.commit()
 
     @contextmanager
     def _connect(self):
-        conn = sqlite3.connect(str(self.path), timeout=30)
+        conn = sqlite3.connect(str(self.path), timeout=5)
+        conn.execute("PRAGMA busy_timeout=5000")
         conn.row_factory = sqlite3.Row
         try:
             yield conn
@@ -220,7 +222,7 @@ class VectorIndex:
                 for r in rows}
 
     def sync(self, branch_uid: str, model_id: str, docs: list[dict[str, Any]],
-             provider: LocalEmbeddingProvider) -> dict[str, int]:
+             provider: LocalEmbeddingProvider, *, max_encode: int | None = None) -> dict[str, int]:
         """Upsert changed vectors and prune stale/unauthorized rows.
 
         Stale guard: re-embed only when content hash or policy digest changed
@@ -232,6 +234,9 @@ class VectorIndex:
 
         if not isinstance(branch_uid, str) or not branch_uid.strip():
             raise ValueError("branch_uid is required")
+        if max_encode is not None and (isinstance(max_encode, bool)
+                or not isinstance(max_encode, int) or max_encode < 0):
+            raise ValueError("max_encode must be a non-negative integer or None")
         existing = self.stored_state(branch_uid, model_id)
         wanted: dict[tuple[str, str], dict[str, Any]] = {}
         for doc in docs:
@@ -249,6 +254,13 @@ class VectorIndex:
                     unchanged += 1
                 continue
             to_encode.append(doc)
+        # A bounded request may encode only a prefix. Keep the complete
+        # wanted set for stale-row pruning and eligibility; later requests can
+        # encode the remaining changed docs without deleting their metadata.
+        deferred = 0
+        if max_encode is not None and len(to_encode) > max_encode:
+            deferred = len(to_encode) - max_encode
+            to_encode = to_encode[:max_encode]
         vectors = None
         if to_encode:
             vectors = provider.encode([d["text"] for d in to_encode])
@@ -288,7 +300,8 @@ class VectorIndex:
                 conn.rollback()
                 raise
         return {"indexed": len(wanted), "encoded": len(to_encode),
-                "relabelled": len(relabel), "unchanged": unchanged, "removed": len(removed)}
+                "deferred": deferred, "relabelled": len(relabel),
+                "unchanged": unchanged, "removed": len(removed)}
 
     def search(self, branch_uid: str, model_id: str, query_vector,
                *, eligible: Mapping[tuple[str, str], tuple[str, str]],
