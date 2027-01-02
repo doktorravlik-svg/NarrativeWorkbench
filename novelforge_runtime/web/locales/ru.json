@@ -1107,6 +1107,12 @@
   "inspector": {
     "title": "Инспектор",
     "selectedTarget": "Выбранная цель",
+    "groups": {
+      "scene": "Сцена",
+      "materials": "Материалы",
+      "checks": "Проверки",
+      "more": "Ещё"
+    },
     "tabs": {
       "scene": "Сцена",
       "agents": "Агенты",
