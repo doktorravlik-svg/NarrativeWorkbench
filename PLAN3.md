@@ -1991,3 +1991,11 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added viewport-resize dismissal and test assertions for listener cleanup.
 - [x] Captured navigation epoch with the menu and reject actions if branch/target navigation changed while the menu was open.
 - [ ] Navigator object menu, Candidate/Lore/Quick Idea action audit, real-browser responsive/contrast acceptance and exact-HEAD CI remain open.
+
+
+## UI continuation — P2 action audit (2027-01-02)
+
+- [x] Audited Canon Candidate proposal actions: approve/reject/apply retain confirmation, review reason and branch/version guards; these are not generic card actions.
+- [x] Audited Lore entity cards: click opens the existing Entity Popover; Open in Lore uses the existing filter/highlight/focus route.
+- [x] Audited Quick Idea Inbox: promote/archive/restore visibility is status-gated; mutation path serializes operations and checks current branch version.
+- [x] No new P2 context-menu actions are warranted by current behavior. Details: PLANUI.md UI-6.4.
