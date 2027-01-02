@@ -413,6 +413,54 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
     events = _items("events")
     facts = _items("facts")
 
+    # Batch-load fact, event and event-linked Ledger rows once per bounded
+    # page. The old per-item SELECT pattern became an N+1 hot path on large
+    # books; ACL is still evaluated independently for each canonical row.
+    db = getattr(adapter, "db", None)
+    fact_record_uids = sorted({
+        resolved for item in facts
+        if (resolved := _resolve_fact_record_uid(
+            str(item.get("id") or item.get("label") or "").strip()))
+    })
+    event_uids = sorted({
+        str(item.get("id") or item.get("label") or "").strip()
+        for item in events if str(item.get("id") or item.get("label") or "").strip()
+    })
+    fact_records: dict[str, dict[str, Any]] = {}
+    event_records: dict[str, dict[str, Any]] = {}
+    event_ledger_records: dict[str, list[dict[str, Any]]] = {}
+    if db is not None:
+        for values, table, column, target in (
+            (fact_record_uids, "ledger", "record_uid", fact_records),
+            (event_uids, "events", "event_uid", event_records),
+        ):
+            for offset in range(0, len(values), 400):
+                batch = values[offset:offset + 400]
+                if not batch:
+                    continue
+                placeholders = ",".join("?" for _ in batch)
+                try:
+                    rows = db.query(
+                        f"SELECT * FROM {table} WHERE branch_uid=? AND {column} IN ({placeholders})",
+                        (branch_uid, *batch))
+                except Exception:
+                    rows = []
+                target.update((str(row.get(column)), dict(row)) for row in rows)
+        for offset in range(0, len(event_uids), 400):
+            batch = event_uids[offset:offset + 400]
+            if not batch:
+                continue
+            placeholders = ",".join("?" for _ in batch)
+            try:
+                rows = db.query(
+                    "SELECT * FROM ledger WHERE branch_uid=? AND ref_event_uid IN (" +
+                    placeholders + ") AND lifecycle_state='active'",
+                    (branch_uid, *batch))
+            except Exception:
+                rows = []
+            for row in rows:
+                event_ledger_records.setdefault(str(row.get("ref_event_uid") or ""), []).append(dict(row))
+
     allowed: set[str] = set()
     if isinstance(pov_char, str) and pov_char.strip():
         allowed.add(pov_char.strip())
@@ -669,7 +717,7 @@ def _preview_continuity(
                 if not record_uid:
                     _drop("not_found", fid)
                     continue
-                rec = _ledger_record(adapter, branch_uid, record_uid)
+                rec = fact_records.get(record_uid)
                 if not rec:
                     _drop("not_found", fid)
                     continue
@@ -701,7 +749,7 @@ def _preview_continuity(
                 if eid in config.blocked_uids:
                     _drop("user_blocked", eid)
                     continue
-                erow = _event_row(adapter, branch_uid, eid)
+                erow = event_records.get(eid)
                 if not erow:
                     _drop("not_found", eid)
                     continue
@@ -712,7 +760,7 @@ def _preview_continuity(
                 if allowed and not any(a in actors for a in allowed):
                     _drop("actor_mismatch", eid)
                     continue
-                if not _event_ledger_allows(adapter, branch_uid, eid, pov_char, participants):
+                if any(not _acl_allows(adapter, rec, pov_char, participants)\n                       for rec in event_ledger_records.get(eid, [])):
                     _drop("acl_denied", eid)
                     continue
                 label = _clip_text(erow.get("action") or erow.get("outcome") or eid, 100)
