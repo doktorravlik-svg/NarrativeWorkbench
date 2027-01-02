@@ -86,9 +86,14 @@ def handle_provider_test_post(handler, runtime, data) -> None:
                         re.search(r"(^|[-/])(r1|o1|o3|qwq|qwen3|gemma[- ]?4|thinking|reasoner)",
                                   model_name, re.IGNORECASE))
                     profile["max_tokens"] = 256 if is_reasoning else 16
+                    messages = [{"role": "user", "content": "Reply with exactly OK."}]
+                    prepare_profile = getattr(runtime, "prepare_profile", None)
+                    if callable(prepare_profile):
+                        profile, messages = prepare_profile(
+                            profile_override={"max_tokens": profile["max_tokens"]},
+                            messages=messages)
                     response = runtime.client.chat(
-                        [{"role": "user", "content": "Reply with exactly OK."}],
-                        model=runtime.model, profile=profile, stream=False,
+                        messages, model=runtime.model, profile=profile, stream=False,
                         request_uid=request_uid)
                     responded = isinstance(response, str) and bool(response.strip())
                     elapsed_ms = int((time.monotonic() - started) * 1000)
