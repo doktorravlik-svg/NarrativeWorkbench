@@ -1917,3 +1917,13 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Scope arrow-key tab navigation to the visible sub-tab group.
 - [x] Add EN/RU/UK labels and source-level regression assertions.
 - [ ] Exact-HEAD test/CI, visual keyboard and accessibility acceptance remain pending; Navigator compacting is still partial.
+
+## UI-3 cross-feature source audit — 2027-01-02
+
+- [x] Add source contracts for Palette → shared Inspector/Navigator selection APIs.
+- [x] Verify Navigator target selection refreshes drafts/details and fences stale navigation epochs.
+- [x] Verify Entity Popover ↔ Lore late-bound callback and Lore tab activation.
+- [x] Verify Corkboard scene action uses shared Navigator selection before returning to Editor.
+- [x] Verify Feature Registry checks declared dependencies before binding.
+- [ ] Full feature-registration/required-DOM matrix, failure/disable/re-enable E2E, keyboard and visual acceptance remain open.
+- Test assertion commit: `449831c9aaecf4828114058be9f7ff35213ecfb2`.
