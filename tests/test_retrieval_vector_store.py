@@ -1,4 +1,4 @@
-"""Vector channel, L1-L5 mapping and retrieval-vs-ACL fail-closed tests."""
+"""Vector channel, memory-vs-writing layer mapping and ACL fail-closed tests."""
 import hashlib
 import os
 import tempfile
@@ -61,9 +61,15 @@ def _seed_branch(adapter):
 
 class VectorLayerMappingTests(unittest.TestCase):
     def test_layer_mapping(self):
-        self.assertEqual(retrieval_layer_for("ledger"), "L4")
+        # Ledger is ambiguous without its record classification: Canon is L3,
+        # while knowledge/secret/clue/belief/rumor records are L4.
+        self.assertIsNone(retrieval_layer_for("ledger"))
+        self.assertEqual(retrieval_layer_for("ledger", "secret", "unspecified"), "L4")
+        self.assertEqual(retrieval_layer_for("ledger", "fact", "character_belief"), "L4")
+        self.assertEqual(retrieval_layer_for("ledger", "character", "unspecified"), "L3")
+        # L5 is the summary layer; retrieved writing sources use the separate W5 lane.
         for kind in ("scene_draft", "chapter_draft", "freeform_draft", "scene_note"):
-            self.assertEqual(retrieval_layer_for(kind), "L5")
+            self.assertEqual(retrieval_layer_for(kind), "W5")
         self.assertIsNone(retrieval_layer_for("scene_state"))
         self.assertEqual(set(STRUCTURED_ONLY_LAYERS), {"L1", "L2", "L3"})
 
@@ -91,6 +97,30 @@ class VectorChannelTests(unittest.TestCase):
         self.assertEqual(item["layer"], "L4")
         self.assertEqual(item["channels"], ["vector"])
         self.assertGreaterEqual(self.index.stats("b1")["total"], 1)
+
+    def test_canon_ledger_rows_are_not_vectorized_or_returned_as_l4(self):
+        self.a.db.conn.execute(
+            "INSERT INTO ledger (record_uid,branch_uid,rec_type,field_path,scope,"
+            "assertion_status,lifecycle_state,now_value,known_by,visibility,epistemic_role,"
+            "record_version,idempotency_key,cause,certainty,content_hash) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            ("canon1", "b1", "character", "hero.description", "mutable", "active", "active",
+             "obsidian crown in the citadel", "hero", "character", "unspecified", 1,
+             "canon1", "test", "certain", "canon-hash"),
+        )
+        self.a.db.conn.commit()
+        lexical = preview_retrieval(
+            self.a, branch_uid="b1", query="obsidian crown", mode="lexical", pov_char="hero")
+        self.assertFalse(any(x["source_uid"] == "canon1" for x in lexical["results"]))
+        semantic = preview_retrieval(
+            self.a, branch_uid="b1", query="obsidian crown", mode="semantic",
+            pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
+        self.assertFalse(any(x["source_uid"] == "canon1" for x in semantic["results"]))
+        self.assertFalse(any(
+            row["source_uid"] == "canon1"
+            for row in self.index._connect().__enter__().execute(
+                "SELECT source_uid FROM retrieval_vectors").fetchall()
+        ))
 
     def test_index_stores_no_source_text(self):
         preview_retrieval(
@@ -175,13 +205,13 @@ class VectorWritingPolicyTests(unittest.TestCase):
         self.a.close()
         self._tmp.cleanup()
 
-    def test_accepted_draft_indexed_as_l5(self):
+    def test_accepted_draft_indexed_in_w5_not_memory_l5(self):
         r = preview_retrieval(
             self.a, branch_uid="main", query="silver key", mode="semantic",
             pov_char="hero", vector_provider=FakeProvider(), vector_index=self.index)
         self.assertFalse(r["degraded"])
         kinds = [(x["source_kind"], x["layer"]) for x in r["results"]]
-        self.assertIn(("scene_draft", "L5"), kinds)
+        self.assertIn(("scene_draft", "W5"), kinds)
 
     def test_source_policy_author_only_blocks_retrieval_despite_vector(self):
         first = preview_retrieval(
