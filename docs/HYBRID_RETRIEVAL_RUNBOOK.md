@@ -137,3 +137,37 @@ Run the isolated Adapter-backed synthetic benchmark from the repository root. Fo
 The harness creates a temporary SQLite database and synthetic accepted scene drafts, classifies each source as a non-restricted world fact, and measures the real Adapter search paths. Lane A compares built-in morphology with optional Snowball query expansion for Russian and English. Lane B compares FTS morphology, canonical literal search and the bounded literal fallback for short/CJK queries. Lane C reports whether optional native candidates are installed and their local package footprint/license metadata. The report includes latency, SQLite VM steps, authorization checks, hit count, precision, recall, budget cap status, runtime versions and Unicode folding guards.
 
 This is a reproducibility and regression benchmark, not a representative manuscript-quality or production-scale performance claim. The corpus is synthetic, repeated samples are needed for stable p50/p95, and native-candidate discovery is an environment probe only. Do not change production search defaults or add native dependencies based on this result alone. CI runs a 24-document smoke benchmark to validate the harness; local larger runs are the performance evidence.
+
+
+
+## P2 morphology / short-query benchmark result — 2027-01-02 (user-local Windows report)
+
+Source report: `p2_report_20270102_101808.json`; benchmark `p2_morphology_and_short`; synthetic-only; requested corpus size 32 documents. Environment: Windows 11 build 26300, Python 3.14.11, SQLite 3.55.0, optional `snowballstemmer` available. This is a local report supplied for this branch, not a CI run.
+
+| Lane / case | Variant | Latency ms | VM steps | Auth checks | Hits | Recall | Precision |
+|---|---|---:|---:|---:|---:|---:|---:|
+| A RU `меча` | Built-in morphology | 23.1477 | 1,400 | 4 | 4 | 1.00 | 1.00 |
+| A RU `меча` | Snowball expansion | 0.5157 | 1,600 | 4 | 4 | 1.00 | 1.00 |
+| A EN `running` | Built-in morphology | 0.5059 | 1,500 | 4 | 4 | 1.00 | 1.00 |
+| A EN `running` | Snowball expansion | 0.5037 | 1,500 | 4 | 4 | 1.00 | 1.00 |
+| B JA `京駅` | FTS morphology | 0.4247 | 1,200 | 0 | 0 | 0.00 | 0.00 |
+| B JA `京駅` | Canonical literal | 1.1511 | 1,900 | 32 | 3 | 1.00 | 1.00 |
+| B JA `京駅` | Bounded literal cap 256 | 0.9272 | 1,800 | 32 | 3 | 1.00 | 1.00 |
+| B ZH `北京` | FTS morphology | 0.1748 | 1,200 | 0 | 0 | 0.00 | 0.00 |
+| B ZH `北京` | Canonical literal | 1.0755 | 2,100 | 32 | 3 | 1.00 | 1.00 |
+| B ZH `北京` | Bounded literal cap 256 | 0.8732 | 1,800 | 32 | 3 | 1.00 | 1.00 |
+| B RU `Ян` | FTS morphology | 0.3456 | 1,400 | 3 | 3 | 1.00 | 1.00 |
+| B RU `Ян` | Canonical literal | 1.0619 | 2,000 | 32 | 3 | 1.00 | 1.00 |
+| B RU `Ян` | Bounded literal cap 256 | 0.8559 | 1,700 | 32 | 3 | 1.00 | 1.00 |
+
+### Interpretation and constraints
+
+- Lane A: both paths reached 1.00 recall / precision on the two synthetic probes. The first built-in Russian morphology measurement (23.15 ms) is a visible outlier versus the 0.52 ms Snowball sample; this report has no repeated-run distribution, so do not infer a stable speedup or select Snowball as a production dependency.
+- Lane B: FTS morphology missed the short Japanese and Chinese probes completely (0 hits); canonical literal and bounded literal returned all 3 expected hits for each (1.00 recall / precision). Russian short-name probe returned all 3 expected hits on all three paths.
+- Bounded literal cap 256 was faster than canonical literal in these individual samples, but both performed 32 authorization checks. This is not enough to establish production p50/p95 or a safe global scan-cost threshold.
+- No record reported `budget_capped=true`. The harness measured one run per case; no repeated p50/p95, memory, concurrent load, large-corpus scaling or representative manuscript distribution is present.
+- Unicode guards passed: diacritics folded; Cyrillic/Latin not transliterated; CJK unchanged.
+- Lane C is an environment probe only: `sqlite_vec` 0.1.9 is installed (291,185 package bytes; MIT / Apache-2.0; `vec0.dll` 289,280 bytes); `lindera` and `sqlean` are absent. No Lane C retrieval-quality or speed measurement was performed.
+- Although 32 documents were requested, the JSON contains 13 measurement records (4 Lane A + 9 Lane B); Lane C contains package metadata, not query records.
+
+**Decision:** keep current production search defaults and zero-dependency policy unchanged. Preserve the existing bounded literal fallback as a candidate for short/CJK queries, but require repeated p50/p95 runs, a broader multilingual corpus and explicit ACL/lifecycle/revision stress cases before changing thresholds or adopting native dependencies. This benchmark does **not** measure Hybrid Memory vector retrieval, RRF quality or final prompt materialization.
