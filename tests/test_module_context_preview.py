@@ -1,6 +1,7 @@
 import json
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -436,6 +437,41 @@ class ModuleContextGenerationInjectionTests(unittest.TestCase):
         self.assertNotIn("Hidden from POV", joined)
         self.assertIn("Arrival at harbor", joined)
         self.assertNotIn("Secret ambush", joined)
+
+    def test_continuity_preview_batches_fact_event_and_linked_ledger_reads(self):
+        self._insert_ledger_fact("f1", "Visible fact")
+        self._insert_ledger_fact("f2", "Another visible fact")
+        self._insert_ledger_fact("f3", "Event-linked fact", ref_event_uid="e1")
+        self._insert_event("e1", "hero", "Arrival at harbor")
+        self.a.get_continuity_index = lambda branch_uid: {
+            "characters": [{"id": "hero", "label": "Hero"}],
+            "locations": [],
+            "events": [{"id": "e1", "label": "Arrival"}],
+            "facts": [{"id": "f1"}, {"id": "f2"}],
+        }
+        original_query = self.a.db.query
+        statements = []
+
+        def tracked_query(sql, params=()):
+            statements.append(sql)
+            return original_query(sql, params)
+
+        with patch.object(self.a.db, "query", side_effect=tracked_query):
+            preview_module_context(
+                self.a, branch_uid="b1", style="novel", preferences={},
+                generation_mode="Novel", pov_char="hero")
+        ledger_fact_queries = [sql for sql in statements
+                               if "FROM ledger WHERE branch_uid=?" in sql
+                               and "record_uid IN (" in sql]
+        event_queries = [sql for sql in statements
+                         if "FROM events WHERE branch_uid=?" in sql
+                         and "event_uid IN (" in sql]
+        event_ledger_queries = [sql for sql in statements
+                                if "FROM ledger WHERE branch_uid=?" in sql
+                                and "ref_event_uid IN (" in sql]
+        self.assertEqual(len(ledger_fact_queries), 1)
+        self.assertEqual(len(event_queries), 1)
+        self.assertEqual(len(event_ledger_queries), 1)
 
     def test_continuity_character_location_current(self):
         self.a.get_continuity_index = lambda branch_uid: {
