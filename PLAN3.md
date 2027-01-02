@@ -1927,3 +1927,5 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Verify Feature Registry checks declared dependencies before binding.
 - [ ] Full feature-registration/required-DOM matrix, failure/disable/re-enable E2E, keyboard and visual acceptance remain open.
 - Test assertion commit: `449831c9aaecf4828114058be9f7ff35213ecfb2`.
+
+- [x] Corrected double-escaped Inspector tab/panel regex word boundaries; verified matching against representative HTML. Commit: `45437f3c5e1e9873aa6a584512b7247b7d3cdfad`.
