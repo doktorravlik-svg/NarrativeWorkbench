@@ -38,7 +38,7 @@ The route is mounted by the ST server plugin loader after its login middleware. 
 
 ## Current limitation
 
-This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. A dedicated CI smoke now boots pinned ST 1.20.1/1.20.2 through its native server-plugin loader and verifies the plugin routes and persistent worker. This does not load the browser extension or exercise a provider request; live user-environment and provider-wire acceptance remain open.
+This is the local backend bridge. The opt-in browser extension lives in the sibling sillytavern-extension folder and provides target selection, Candidate list/review controls, chat/swipe identity tagging and event wiring. Dedicated CI jobs boot pinned ST 1.20.1 and 1.20.2 through their native server-plugin loaders, verify the plugin routes and persistent worker, then drive the patched Chat/Text Completion backend routes (streaming and non-streaming) into a local mock provider and inspect the actual provider-bound bodies. The wire fixture uses a synthetic authorization receipt: it does not load the browser extension or prove browser-to-production-Adapter/SQLite ACL decisions. Real browser, local provider and Windows installation acceptance remain open.
 
 ## Memory extraction runner
 
@@ -72,9 +72,7 @@ treated as native World Info ACL enforcement.
 
 ## Compatibility baseline (28.12.2026)
 
-The current source-audit target is SillyTavern **1.20.1** (and the 1.20.2 patch is verified to apply verbatim). Version 1.20 changed World Info character/persona filter semantics and serialized
-filter data; do not assume a 1.19 lorebook can be round-tripped through a newer
-host and then downgraded. Keep a backup before changing ST versions.
+The current source-audit targets are SillyTavern **1.20.1** (`591f1ebe607ef8939317be695b4c6235b98ae4fc`) and **1.20.2** (`ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4`). The seven patched host files did not change between these revisions, and the version-specific 1.20.2 patch applies verbatim. The separate 1.20.2 native-loader/provider-wire CI job passed in Actions run `53274779890`; this proves the pinned disposable runtime fixture, not the user's live installation. Version 1.20 changed World Info character/persona filter semantics and serialized filter data; do not assume a 1.19 lorebook can be round-tripped through a newer host and then downgraded. Keep a backup before changing ST versions.
 
 The server plugin does not modify SillyTavern core automatically. The
 separate patch artifact at
@@ -85,18 +83,13 @@ strict native ACL is unavailable. `WORLD_INFO_ACTIVATED` itself remains
 observational: `getWorldInfoPrompt()` receives assembled sections before
 emitting that event.
 
-Other compatibility baselines tracked by the project (not proof of the user's
-installed versions): KoboldCpp 1.127.1; LM Studio 0.4.32 build 3; Python 3.14.11
-for the CI/runtime baseline. Python 3.15.3 is available, but this project has
-not yet validated it as a runtime target. SillyTavern 1.20.1/1.20.2 recommends a
-current Node.js 26 runtime; verify the exact installed Node version on the
-user's Windows machine before claiming live compatibility.
+Other compatibility baselines tracked by the project (not proof of the user's installed versions): KoboldCpp 1.127.1; LM Studio 0.4.32 build 3; Python 3.14.11 for the CI/runtime baseline. Python 3.15.3 is available, but this project has not yet validated it as a runtime target. The pinned 1.20.2 package declares Node.js >=20; both native-loader/provider-wire smoke jobs ran successfully on Node.js 22.24.0. Upstream 1.20.0 release notes recommend Node.js 26.15.1 or newer, so verify the user's actual Node runtime before claiming live Windows compatibility.
 
 
 ## Refreshed compatibility notes (28.12.2026)
 
-- SillyTavern source audit target: **1.20.1** (1.20.2 patch verified to apply verbatim). The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
-- Pinned SillyTavern 1.20.1 `package.json` declares **Node.js >=20**. The runtime-loader CI smoke uses Node.js 22; this does not establish the user's installed runtime.
+- SillyTavern source audit targets: **1.20.1 and 1.20.2**; both version-pinned patches and both native-loader/provider-wire smoke jobs are verified. The 1.20 World Info character/tag/persona filters use changed serialized data; do not promise 1.19 downgrade compatibility.
+- Pinned SillyTavern 1.20.2 `package.json` declares **Node.js >=20**. The native-loader/provider-wire CI smokes use Node.js 22.24.0; this does not establish the user's installed runtime.
 - KoboldCpp release baseline: **1.127.1**.
 - LM Studio release baseline: **0.4.32 build 3**.
 - Python 3.15.3 is available, but CI remains on Python 3.14 until dependency and runtime validation is completed.
