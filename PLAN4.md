@@ -395,6 +395,7 @@ The supplied 59-module audit was checked against the current branch source rathe
 - [x] web_reads.py: tension-curve endpoint now batch-loads active scene beats and scene state in bounded IN queries instead of issuing two SELECTs per scene. Added a 220-scene regression expecting two queries and unchanged tension/status output.
 - [x] Rechecked runtime auto-repair observer state: validation is marked complete only after an Adapter result exists; repair rejection/failure remains schema-invalid and retains the original rejected result. No code change was warranted.
 - [x] Rechecked the historical GENRE_MODULE_SUGGESTIONS symbol: it is absent from current runtime source; the report item is stale and no replacement map was introduced.
+- [~] retrieval_orchestrator.py: `_approved_vector_documents()` still performs per-source Ledger/policy reads, and `index.sync()` may encode synchronously during semantic preview/generation. Semantic retrieval remains opt-in and default Auto remains lexical; batch authorization reads and a bounded background indexer remain separate performance work.
 
 **Verification boundary**
 
