@@ -888,7 +888,7 @@ Implemented evidence:
 
 Still open:
 - [x] Implemented the first final-materialization fence: generation now checks the captured branch state version and re-reads selected canonical Ledger/writing source text under one fresh SQLite snapshot; Ledger active/assertion status + ACL and writing Source Policy/ACL + active parent lifecycle/accepted pointer are rechecked before prompt assembly.
-- [~] Exact-HEAD CI and expanded race coverage remain pending: mutate source text, Source Policy, lifecycle, branch revision, POV and branch placement between preview candidate collection and final materialization; every stale/denied case must omit the source. Keep Hybrid Memory PARTIAL / experimental until this gate passes.
+- [~] Added generation regressions proving cached preview snippets are ignored, branch revision changes drop all candidates, and ACL revocation after preview prevents injection. Exact-HEAD CI is pending. Still add dedicated writing-source tests for Source Policy revocation, accepted-pointer/parent lifecycle and branch placement, plus concurrent second-connection mutation coverage. Keep Hybrid Memory PARTIAL / experimental until these pass.
 - [ ] Validate that L1-L5 layer mapping is complete against every supported source kind and that provenance / revision is preserved in Source Map and generation metadata.
 - [ ] Full Hybrid benchmark gate: same-corpus FTS, dense, sparse and RRF comparison on repeated runs, representative RU/UK/EN/JA/ZH queries, hard negatives/no-answer, branch/stale/secret decoys, p50/p95, memory/index size and rebuild cost. Zero leakage required.
 - [ ] Browser UI, full locale, settings persistence and Source Map explanation acceptance remain separate from backend implementation tests.
