@@ -867,7 +867,7 @@
       <details class="advanced-details settings-advanced">
         <summary><span data-i18n="settings.system.synopsisRunner.queue">Queue inspector</span></summary>
         <div class="split">
-          <div><label for="settingsQueueTaskType" data-i18n="settings.system.synopsisRunner.taskType">Task type</label><select id="settingsQueueTaskType"><option value="generate_summary" data-i18n="settings.system.synopsisRunner.taskSummary">generate_summary</option><option value="extract_proposals_from_candidate" data-i18n="settings.system.synopsisRunner.taskExtract">extract_proposals_from_candidate</option></select></div>
+          <div><label for="settingsQueueTaskType" data-i18n="settings.system.synopsisRunner.taskType">Task type</label><select id="settingsQueueTaskType"><option value="generate_summary" data-i18n="settings.system.synopsisRunner.taskSummary">generate_summary</option><option value="generate_chapter_summary_rollup" data-i18n="settings.system.synopsisRunner.taskSynopsis">generate_chapter_summary_rollup</option><option value="extract_proposals_from_candidate" data-i18n="settings.system.synopsisRunner.taskExtract">extract_proposals_from_candidate</option></select></div>
           <div><label for="settingsQueueStatus" data-i18n="settings.system.synopsisRunner.statusFilter">Status</label><select id="settingsQueueStatus"><option value="" data-i18n="settings.system.synopsisRunner.allStatus">All</option><option value="pending" data-i18n="settings.system.synopsisRunner.pending">pending</option><option value="retry_wait" data-i18n="settings.system.synopsisRunner.retryWait">retry_wait</option><option value="leased" data-i18n="settings.system.synopsisRunner.leased">leased</option><option value="completed" data-i18n="settings.system.synopsisRunner.completed">completed</option><option value="cancelled" data-i18n="settings.system.synopsisRunner.cancelled">cancelled</option><option value="quarantined" data-i18n="settings.system.synopsisRunner.quarantined">quarantined</option></select></div>
         </div>
         <div class="toolbar"><button type="button" class="secondary" id="settingsQueueLoad" data-i18n="settings.system.synopsisRunner.load">Load queue</button><span id="settingsQueueStatusMsg" class="status" role="status" aria-live="polite"></span></div>
@@ -875,12 +875,12 @@
       </details>
       <details class="advanced-details settings-advanced">
         <summary><span data-i18n="settings.system.synopsisRunner.manualRun">Manual queue run</span></summary>
-        <p class="muted" data-i18n="settings.system.synopsisRunner.manualRunHint">Dispatch up to N pending tasks to the worker lease (simulates worker claim). Tasks are not executed — this only transitions them to 'leased' so a worker can pick them up.</p>
+        <p class="muted" data-i18n="settings.system.synopsisRunner.manualRunHint">Manual dispatch is currently unavailable: no production worker is connected. Queue tasks remain pending and are not leased.</p>
         <div class="split">
           <div><label for="settingsRunTaskType" data-i18n="settings.system.synopsisRunner.runTaskType">Task type</label><select id="settingsRunTaskType"><option value="generate_summary" data-i18n="settings.system.synopsisRunner.taskSummary">generate_summary</option></select></div>
           <div><label for="settingsRunBatch" data-i18n="settings.system.synopsisRunner.batch">Batch size (≤100)</label><input id="settingsRunBatch" type="number" min="1" max="100" value="10" autocomplete="off"></div>
         </div>
-        <div class="toolbar"><button type="button" class="primary" id="settingsRunDispatch" data-i18n="settings.system.synopsisRunner.dispatchRun">Dispatch batch</button><span id="settingsRunStatus" class="status" role="status" aria-live="polite"></span></div>
+        <div class="toolbar"><button type="button" class="primary" id="settingsRunDispatch" disabled data-i18n="settings.system.synopsisRunner.dispatchRun">Dispatch batch</button><span id="settingsRunStatus" class="status" role="status" aria-live="polite"></span></div>
       </details>
     </div>
   </section>
