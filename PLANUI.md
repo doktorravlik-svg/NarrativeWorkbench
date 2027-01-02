@@ -199,3 +199,20 @@ CI PASS не заменяет локальную проверку в устан�
 - [ ] Реализовать Corkboard scene context menu.
 - [ ] Провести Candidate / Lore / Quick Idea action audit перед расширением.
 - [ ] Добавить unit/DOM/Playwright coverage и пройти RU/UK/EN + keyboard/touch acceptance.
+
+
+## UI-3.1. Feature Registry full registration graph audit — 2027-01-02
+
+- [x] Added a static audit over all `featureRegistry.register()` calls in `app.js`: duplicate names, unknown dependency names and missing explicit `activateFeature()` paths are now checked in `tests/test_authoring_ui_js.py`.
+- [x] Existing requiredElements-to-index.html check remains in place; selection-menu is the only intentional document-level feature without a static mount selector.
+- [x] Confirmed Feature Registry preflights dependencies and required DOM selectors before bind, rejects unknown/cyclic dependency graphs, and requires real `destroy()` for safe disable.
+- [x] Added a runtime regression for cascade teardown failure: the deepest dependent can already be disabled when a later dependent's `destroy()` fails; registry reports exact `disabled` / `failed` / still-`active` states rather than claiming atomic rollback.
+- [ ] Run the expanded Python + Node tests and exact-HEAD CI. These commits have not yet been executed in CI.
+- [ ] Still open: per-feature listener ownership and complete disable/re-enable checks for all registered modules; visual E2E; verify every dynamic target selector and actual UI error/empty/loading state.
+
+## UI-6.1. Context menu next implementation slice
+
+- [x] Confirmed Navigator hierarchy nodes expose stable `data-node-target` / `data-node-id`; Chapter/Scene rows expose existing move controls; Book/Chapter/Scene rows expose the existing archive action. These handlers already route through selection, audited move, and lifecycle confirmation workflows.
+- [x] Confirmed Corkboard cards expose `data-cork-open`, `data-cork-up` and `data-cork-down`; moves delegate to the existing `requestMove("scene", ...)` workflow.
+- [ ] Next implementation must delegate to those existing controls/APIs, preserve branch snapshot validation and must not create a second move/archive implementation. The Move to dialog is private inside Navigator and should be exposed as a narrow public method before Corkboard can invoke it.
+- [ ] Object menu open/close, keyboard ContextMenu / Shift+F10, stale selection, branch switch, cleanup/rebind and touch fallback remain unimplemented and untested.
