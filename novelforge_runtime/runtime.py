@@ -622,7 +622,7 @@ class NovelForgeRuntime:
             elif trigger == "tag_think":
                 effective_profile.pop("reasoning_effort", None)
                 if effort == "none":
-                    prepared_messages.append({"role": "assistant", "content": "<think>\\n</think>\\n"})
+                    prepared_messages.append({"role": "assistant", "content": "<think>\n</think>\n"})
             elif trigger == "budget":
                 effective_profile.pop("reasoning_effort", None)
                 default_budgets = {"none": 0, "minimal": 512, "low": 1024, "medium": 4096, "high": 16384, "xhigh": 32768}
