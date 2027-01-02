@@ -2028,3 +2028,13 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added a regression in tests/test_authoring_ui_js.py requiring all keys and non-English translations.
 - [ ] Exact-HEAD CI and real browser language-switch/accessibility acceptance are pending; implementation is not yet declared verified.
 - Details: PLANUI.md UI-6.6.
+
+
+
+## UI-3.2 Feature Registry unloadability inventory — 2027-01-02
+
+- [x] Recounted app.js: 37 feature registrations, not 35 as stated in the older consolidated snapshot.
+- [x] 36 registrations declare requiredElements; selection-menu is the intentional document-level exception.
+- [x] Five features expose real destroy(): help, scene-hud, writer-block-helper, selection-menu and corkboard. The other 32 remain non-unloadable; registry disable must continue to reject them.
+- [~] Per-feature repeated bind/destroy/bind tests remain open for the five unloadable features. The registry's generic lifecycle tests do not establish module-level cleanup.
+- Details: PLANUI.md UI-3.2.
