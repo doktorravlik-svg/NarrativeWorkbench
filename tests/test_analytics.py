@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from novelforge_adapter import Adapter
 from helpers import make_load_tests
+from novelforge_runtime.web_reads import handle_tension_curve_get
 
 REGISTRY = {
     "default_scope_policy": "quarantine",
@@ -473,3 +474,49 @@ def test_export_mention_expansion_does_not_rewrite_email_addresses():
         assert "@Alice" in expanded, expanded
     finally:
         cleanup(a, p)
+
+
+class TensionCurveBatchQueryTests(unittest.TestCase):
+    def test_many_scenes_use_two_batched_queries_not_two_queries_per_scene(self):
+        class FakeDB:
+            def __init__(self):
+                self.statements = []
+
+            def query(self, sql, params):
+                self.statements.append(sql)
+                scene_uids = set(params[1:])
+                if "writing_scene_beats" in sql:
+                    return [{"scene_uid": uid, "beat_type": "climax", "status": "completed",
+                             "beat_order": 1, "beat_uid": "beat-" + uid}
+                            for uid in scene_uids]
+                if "writing_object_state" in sql:
+                    return [{"object_uid": uid, "status": "drafting"} for uid in scene_uids]
+                raise AssertionError("unexpected query: " + sql)
+
+        class FakeAdapter:
+            def __init__(self):
+                self.db = FakeDB()
+
+            def get_writing_hierarchy(self, branch_uid):
+                return {
+                    "chapters": [{"chapter_uid": "ch1", "book_uid": "bk1"}],
+                    "scenes": [{"scene_uid": f"sc{i:03d}", "chapter_uid": "ch1",
+                                "scene_number": i + 1, "title": f"Scene {i + 1}"}
+                               for i in range(220)],
+                }
+
+        class FakeHandler:
+            def _send(self, status, payload):
+                self.status = status
+                self.payload = payload
+
+        adapter = FakeAdapter()
+        handler = FakeHandler()
+        handle_tension_curve_get(handler, adapter, {"branch_uid": ["b1"]})
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(len(handler.payload["curve"]), 220)
+        self.assertEqual(len(adapter.db.statements), 2)
+        self.assertTrue(all(" IN (" in sql for sql in adapter.db.statements))
+        self.assertEqual(handler.payload["curve"][0]["tension"], 2)
+        self.assertEqual(handler.payload["curve"][0]["beat_count"], 1)
+        self.assertEqual(handler.payload["curve"][0]["status"], "drafting")
