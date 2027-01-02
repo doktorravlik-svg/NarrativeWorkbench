@@ -1679,3 +1679,8 @@ assert "if (openInLore) openInLore(entity)" in _ui3_entities and 'data-lore-open
 assert 'openScene:(uid)=>selectHierarchyTarget("scene", uid)' in _ui3_app and 'showEditor:()=>setWritingView("editor")' in _ui3_app, "Corkboard must route scene opening through Navigator and then return to the Editor"
 assert 'deps.openScene(b.dataset.corkOpen)' in _ui3_corkboard and 'deps.showEditor?.()' in _ui3_corkboard, "Corkboard scene action must await shared scene selection before showing Editor"
 assert 'entry.feature.bind();' in _ui3_registry and 'entry.dependencies.filter(dep => entries.get(dep)?.status !== "active")' in _ui3_registry, "Feature Registry must bind only after declared dependencies are active"
+
+for _lang in ("en", "ru", "uk"):
+    _ui3_locale = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (_lang + ".json")).read_text(encoding="utf-8"))
+    _ui3_groups = _ui3_locale.get("inspector", {}).get("groups", {})
+    assert all(str(_ui3_groups.get(_key, "")).strip() for _key in ("scene", "materials", "checks", "more")), f"{_lang}.json must localize all four Inspector groups"
