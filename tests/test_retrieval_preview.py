@@ -136,6 +136,42 @@ class ApprovedVectorDocumentsBatchTests(unittest.TestCase):
         self.assertEqual(len(adapter.acl.checked), 25)
         self.assertEqual({doc["layer"] for doc in docs}, {"L4"})
 
+    def test_ledger_vector_loading_is_chunked_at_400_uids(self):
+        class ACL:
+            def can_inject(self, record, pov_char, participants):
+                return True, "allowed"
+
+            def can_narrate(self, record, pov_char):
+                return True
+
+        class DB:
+            def __init__(self):
+                self.batch_sizes = []
+
+            def query(self, sql, params):
+                self.batch_sizes.append(len(params) - 1)
+                return [
+                    {"record_uid": uid, "rec_type": "secret", "epistemic_role": "world_fact",
+                     "lifecycle_state": "active", "assertion_status": "active",
+                     "now_value": "Secret " + uid, "visibility": "character",
+                     "known_by": "[]", "record_version": 1}
+                    for uid in params[1:]
+                ]
+
+        class FakeAdapter:
+            def __init__(self):
+                self.db = DB()
+                self.acl = ACL()
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "ledger", "source_uid": f"r{i}"}
+                        for i in range(405)]
+
+        adapter = FakeAdapter()
+        docs = _approved_vector_documents(adapter, "b1", "hero", ["hero"])
+        self.assertEqual(len(docs), 405)
+        self.assertEqual(adapter.db.batch_sizes, [400, 5])
+
     def test_ledger_batch_query_failure_fails_closed_without_acl_or_text(self):
         class ACL:
             def can_inject(self, *args):
