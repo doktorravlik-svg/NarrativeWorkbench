@@ -359,7 +359,14 @@ def handle_memory_queue_runner_get(handler, adapter, query) -> None:
     handler._send(200, {"ok": True, "counts": counts, "dispatch": dispatch})
 
 def handle_memory_queue_run_post(handler, adapter, data) -> None:
-    """Manually run queued tasks (batch ≤ N) for a task type."""
+    """Reject the legacy fake-dispatch route until a real worker is connected.
+
+    A lease is an ownership token, not a dispatch receipt. Creating a random
+    lease here without invoking the claimed-task worker strands work until
+    expiry and falsely reports success. Keep this endpoint non-mutating until
+    the production dispatcher can claim, execute and finalize through the
+    canonical Adapter worker protocol.
+    """
     branch_uid = data.get("branch_uid")
     task_type = data.get("task_type", "generate_summary")
     batch = data.get("batch", 10)
@@ -367,24 +374,15 @@ def handle_memory_queue_run_post(handler, adapter, data) -> None:
         raise ValueError("branch_uid is required")
     if not isinstance(task_type, str) or not task_type.strip():
         raise ValueError("task_type is required")
-    if not isinstance(batch, int) or batch < 1 or batch > 100:
+    if isinstance(batch, bool) or not isinstance(batch, int) or batch < 1 or batch > 100:
         raise ValueError("batch must be 1..100")
-    # Get pending tasks
-    rows = adapter.db.query(
-        "SELECT task_uid FROM memory_outbox WHERE branch_uid=? AND task_type=? AND status='pending' ORDER BY created_at LIMIT ?",
-        (branch_uid, task_type, batch))
-    if not rows:
-        handler._send(200, {"ok": True, "dispatched": 0, "message": "No pending tasks"})
-        return
-    dispatched = 0
-    for row in rows:
-        task_uid = row["task_uid"]
-        # Update status to leased (simulating worker claim)
-        adapter.db.exec(
-            "UPDATE memory_outbox SET status='leased', lease_token=?, lease_expires_at=?, hard_deadline_at=?, heartbeat_at=?, attempts=attempts+1, updated_at=? WHERE task_uid=? AND status='pending'",
-            (str(uuid.uuid4()), int(time.time()) + 300, int(time.time()) + 3600, int(time.time()), int(time.time()), task_uid))
-        dispatched += 1
-    handler._send(200, {"ok": True, "dispatched": dispatched, "task_type": task_type})
+    handler._send(503, {
+        "ok": False,
+        "dispatch_available": False,
+        "dispatched": 0,
+        "task_type": task_type,
+        "error": "No production worker is connected; queue state was not changed.",
+    })
 
 def handle_memory_queue_replay_post(handler, adapter, data) -> None:
     """Replay a quarantined task by resetting to pending."""
