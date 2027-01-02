@@ -530,5 +530,63 @@ class RetrievalGenerationContextTests(unittest.TestCase):
         self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
         self.assertEqual(meta.get("results_count"), 0)
 
+
+    def test_generation_retrieval_rechecks_source_policy_revocation_from_second_connection(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        handle = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+        db_path = handle.name
+        handle.close()
+        first = Adapter(db_path, REGISTRY)
+        second = None
+        try:
+            _seed(first)
+            first.db.conn.execute(
+                "INSERT OR IGNORE INTO writing_projects VALUES(?,?,?,?,?,?,?)",
+                ("p1", "story-1", "Project", "", "{}", 1, 1))
+            first.db.conn.commit()
+            second = Adapter(db_path, REGISTRY)
+
+            # Seed the accepted writing source and classify it for the POV.
+            original_adapter = self.a
+            self.a = first
+            try:
+                draft_uid = self._seed_accepted_scene_draft()
+                self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+            finally:
+                self.a = original_adapter
+
+            original_preview = orchestrator.preview_retrieval
+
+            def preview_then_revoke_from_second_connection(*args, **kwargs):
+                preview = original_preview(*args, **kwargs)
+                self.assertTrue(any(x.get("source_uid") == draft_uid for x in preview["results"]))
+                policy = second.inspect_source_policy("b1", "scene_draft", draft_uid)
+                second.set_source_policy(
+                    "b1", "scene_draft", draft_uid, visibility="author_only",
+                    epistemic_role="author_knowledge", known_by=[], actor="second-connection-test",
+                    expected_revision=policy["policy_revision"],
+                    expected_source_hash=policy["source_hash"])
+                return preview
+
+            with patch.object(orchestrator, "preview_retrieval",
+                              side_effect=preview_then_revoke_from_second_connection):
+                text, meta = orchestrator.build_generation_retrieval_context(
+                    first, branch_uid="b1", query="silver key", generation_mode="Novel",
+                    pov_char="hero")
+            self.assertIsNone(text)
+            self.assertFalse(meta.get("injected"))
+            self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
+            self.assertEqual(meta.get("results_count"), 0)
+        finally:
+            if second is not None:
+                second.close()
+            first.close()
+            try:
+                os.unlink(db_path)
+            except OSError:
+                pass
+
 if __name__ == "__main__":
     unittest.main()
