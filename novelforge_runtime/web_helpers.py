@@ -8,10 +8,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 from pathlib import Path
 
 from .narrative_style import NarrativeStylePresetStore
 from .presets import PresetStore
+
+_STORE_LOCK_CREATION_GUARD = threading.Lock()
 
 MAX_AGENT_ROLE_JOBS = 100
 MAX_CONCURRENT_AGENT_ROLE_JOBS = 8
@@ -77,43 +80,50 @@ def _json_default(value):
     return str(value)
 
 
+def _server_store_init_lock(server):
+    lock = getattr(server, "_novelforge_store_init_lock", None)
+    if lock is None:
+        with _STORE_LOCK_CREATION_GUARD:
+            lock = getattr(server, "_novelforge_store_init_lock", None)
+            if lock is None:
+                lock = threading.Lock()
+                server._novelforge_store_init_lock = lock
+    return lock
+
+
+def _get_or_create_server_store(handler, attribute, factory):
+    store = getattr(handler.server, attribute, None)
+    if store is not None:
+        return store
+    with _server_store_init_lock(handler.server):
+        store = getattr(handler.server, attribute, None)
+        if store is None:
+            store = factory()
+            setattr(handler.server, attribute, store)
+    return store
+
+
 def _preset_store_for(handler):
-    """Shared PresetStore (bundled baseline + catalog + user data dir).
-
-    Development checkout: repo-root ``NovelForge_v2.2.4.json`` + package
-    ``presets_catalog.json`` + repo ``data/presets`` for user presets.
-
-    Installed wheel: baseline from ``novelforge_runtime/data/`` (bundled),
-    catalog from the package, user presets in ``NOVELFORGE_DATA_DIR`` or the
-    per-user ``~/.novelforge/presets`` directory — never site-packages.
-    """
-    store = getattr(handler.server, "_preset_store", None)
-    if store is None:
+    """Shared PresetStore (bundled baseline + catalog + user data dir)."""
+    def create():
         package_dir = Path(__file__).resolve().parent
         repo_root = package_dir.parent
         catalog = package_dir / "presets_catalog.json"
         if (repo_root / "pyproject.toml").is_file():
-            # Development checkout: repo-root baseline + repo data/presets.
-            store = PresetStore(
+            return PresetStore(
                 str(repo_root / "NovelForge_v2.2.4.json"),
                 str(catalog),
                 str(repo_root / "data" / "presets"))
-        else:
-            # Wheel install: bundled baseline, writable per-user data dir.
-            user_data = os.environ.get("NOVELFORGE_DATA_DIR")
-            if not user_data:
-                user_data = str(Path.home() / ".novelforge" / "presets")
-            store = PresetStore(
-                str(package_dir / "data" / "NovelForge_v2.2.4.json"),
-                str(catalog),
-                user_data)
-        handler.server._preset_store = store
-    return store
+        user_data = os.environ.get("NOVELFORGE_DATA_DIR")
+        if not user_data:
+            user_data = str(Path.home() / ".novelforge" / "presets")
+        return PresetStore(str(package_dir / "data" / "NovelForge_v2.2.4.json"),
+                           str(catalog), user_data)
+    return _get_or_create_server_store(handler, "_preset_store", create)
 
 
 def _narrative_style_preset_store_for(handler):
-    store = getattr(handler.server, "_narrative_style_preset_store", None)
-    if store is None:
+    def create():
         package_dir = Path(__file__).resolve().parent
         repo_root = package_dir.parent
         if (repo_root / "pyproject.toml").is_file():
@@ -121,9 +131,8 @@ def _narrative_style_preset_store_for(handler):
         else:
             user_data = os.environ.get("NOVELFORGE_DATA_DIR")
             data_dir = Path(user_data) if user_data else (Path.home() / ".novelforge")
-        store = NarrativeStylePresetStore(data_dir / "narrative_style_presets.json")
-        handler.server._narrative_style_preset_store = store
-    return store
+        return NarrativeStylePresetStore(data_dir / "narrative_style_presets.json")
+    return _get_or_create_server_store(handler, "_narrative_style_preset_store", create)
 
 
 class AgentRoleCapacityError(RuntimeError):
