@@ -1660,3 +1660,22 @@ for _loc in ("de", "en", "fr", "ja", "ko", "ru", "uk", "zh"):
 _editor_copy = (ROOT / "novelforge_runtime" / "web" / "modules" / "editor.js").read_text(encoding="utf-8")
 assert 'document.querySelector("#editor + .an-container .an-editable")' in _editor_copy.split("function getSelectionText()")[1][:600], "Editor selection text must resolve the live AutumnNote editable sibling"
 
+
+
+# --- UI-3 cross-feature navigation contracts (source-level wiring audit) ---
+_ui3_app = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+_ui3_palette = (ROOT / "novelforge_runtime" / "web" / "modules" / "palette.js").read_text(encoding="utf-8")
+_ui3_nav = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+_ui3_entities = (ROOT / "novelforge_runtime" / "web" / "modules" / "entities.js").read_text(encoding="utf-8")
+_ui3_lore = (ROOT / "novelforge_runtime" / "web" / "modules" / "lore.js").read_text(encoding="utf-8")
+_ui3_corkboard = (ROOT / "novelforge_runtime" / "web" / "modules" / "corkboard.js").read_text(encoding="utf-8")
+_ui3_registry = (ROOT / "novelforge_runtime" / "web" / "modules" / "feature-registry.js").read_text(encoding="utf-8")
+assert 'setInspectorTab:workspace.setInspectorTab' in _ui3_app and 'selectHierarchyTarget:(t,u)=>selectHierarchyTarget(t,u)' in _ui3_app and 'selectDocument:(u)=>selectDocument(u)' in _ui3_app, "Command Palette must receive the shared workspace and Navigator selection APIs"
+for _tab in ('agents', 'candidates', 'checks'):
+    assert f'setInspectorTab("{_tab}")' in _ui3_palette, f"Command Palette must route {_tab} commands through the existing Inspector controller"
+assert 'await loadDrafts();' in _ui3_nav and 'await loadDetails();' in _ui3_nav and 'state.navigationEpoch !== navigationEpoch' in _ui3_nav, "Navigator target selection must refresh drafts/details and fence stale navigation results"
+assert 'openInLore:(entity)=>loreFeature?.openInLore(entity)' in _ui3_app and 'setNavTab("lore")' in _ui3_lore and 'function openInLore(entity)' in _ui3_lore, "Entity Popover and Lore must use the late-bound open-in-Lore navigation path"
+assert "if (openInLore) openInLore(entity)" in _ui3_entities and 'data-lore-open-tab' in _ui3_entities, "Entity Popover action must call the shared Lore navigation callback"
+assert 'openScene:(uid)=>selectHierarchyTarget("scene", uid)' in _ui3_app and 'showEditor:()=>setWritingView("editor")' in _ui3_app, "Corkboard must route scene opening through Navigator and then return to the Editor"
+assert 'deps.openScene(b.dataset.corkOpen)' in _ui3_corkboard and 'deps.showEditor?.()' in _ui3_corkboard, "Corkboard scene action must await shared scene selection before showing Editor"
+assert 'entry.feature.bind();' in _ui3_registry and 'entry.dependencies.filter(dep => entries.get(dep)?.status !== "active")' in _ui3_registry, "Feature Registry must bind only after declared dependencies are active"
