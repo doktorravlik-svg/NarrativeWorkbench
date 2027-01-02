@@ -53,6 +53,13 @@ export function normalizeUIPreferences(value) {
     theme: THEMES.has(input.theme) ? input.theme : "obsidian",
     tab: INSPECTOR_TABS.has(input.tab) ? input.tab : "scene",
     navTab: NAV_TABS.has(input.navTab) ? input.navTab : "manuscript",
+    navSections: (() => {
+      const raw = input.navSections && typeof input.navSections === "object" && !Array.isArray(input.navSections)
+        ? input.navSections : {};
+      return Object.fromEntries(Object.entries(raw)
+        .filter(([id, open]) => /^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(id) && typeof open === "boolean")
+        .slice(0, 64));
+    })(),
     navWidth: boundedNumber(input.navWidth, 260, 200, 400),
     inspectorWidth: boundedNumber(input.inspectorWidth, 360, 280, 480),
     widthsCustomized: input.widthsCustomized === true,
