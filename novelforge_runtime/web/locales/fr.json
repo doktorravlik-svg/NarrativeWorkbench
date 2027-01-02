@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "La branche ou l’élément a changé. Rouvrez la fenêtre de déplacement."
     },
     "nodeName": "Nom",
     "branchVersion": "version {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "Chapitres concernés : {count}",
       "unchangedArchived": "Éléments déjà archivés laissés inchangés : {count}",
       "conflictRefresh": "Le manuscrit a changé après l’aperçu. Actualisation de l’aperçu des impacts ; votre texte dans l’éditeur reste intact."
+    },
+    "objectActions": "Actions sur l’élément du manuscrit",
+    "context": {
+      "open": "Ouvrir / sélectionner",
+      "stale": "La branche ou l’élément a changé. Rouvrez le menu."
     }
   },
   "inspector": {
