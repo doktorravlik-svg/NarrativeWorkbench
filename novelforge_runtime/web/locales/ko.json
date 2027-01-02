@@ -474,7 +474,8 @@
         "dormantHeader": "휴면 엔터티 — 최근 {count}개 장면에서 참조되지 않음:",
         "dormantNone": "확인한 장면 범위에서 휴면 엔터티가 없습니다.",
         "dormantItem": "· {name} — 마지막 등장: {scene} ({count}개 장면 전)",
-        "dormantUnavailable": "정렬된 장면 목록이 없어 휴면 검사를 건너뛰었습니다."
+        "dormantUnavailable": "정렬된 장면 목록이 없어 휴면 검사를 건너뛰었습니다.",
+        "running": "Lore 감사 실행 중…"
       },
       "ooc": {
         "title": "세계 도우미(OOC)",
