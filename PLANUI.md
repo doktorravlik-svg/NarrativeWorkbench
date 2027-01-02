@@ -260,3 +260,21 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Hardened Add and Move dialogs so branch/target changes while prompts are open abort rather than applying to a different context; Move rechecks after version lookup.
 - [ ] Add/verify RU/UK/EN labels and browser tests for focus, viewport positioning, archive impact flow, and branch switching.
 - [ ] Exact-HEAD CI and browser visual acceptance remain pending.
+
+
+
+## UI reconciliation — exact HEAD 2027-01-02
+
+**Evidence baseline:** b759b10afd7a9f23d5b56a3241c497fba8f3dd12; backend workflow run 53261886415 PASS (adapter-tests, Windows cross-process storage, pinned SillyTavern 1.20.1 native plugin-loader smoke). This CI is not the separate Playwright visual workflow and does not constitute operator acceptance.
+
+- [x] UI-1 SQLite/Adapter footer implementation and independent health/provider request fencing are present; source regressions are included in the passing backend suite. **Status: DONE / recheck on HEAD.** Real installed-browser visual check remains NOT RUN.
+- [~] UI-2 compact side-panel work includes four semantic Inspector groups, preserved five tab/panel controllers and ARIA links, bounded internal scrolling, sticky navigation, and collapsed Quick Idea / Export / Import sections. **Status: PARTIAL.** Full Navigator compaction, narrow/mobile visual, keyboard-only and screen-reader acceptance remain NOT RUN.
+- [~] UI-3 source wiring audit now covers Palette/Navigator/Inspector/Lore/Entity Popover/Corkboard selection seams, all app.js registrations for duplicate names/unknown dependencies/activation paths, and requiredElements preflight assertions. Generic Feature Registry disable/re-enable and truthful teardown-failure tests exist. **Status: PARTIAL.** Per-feature listener ownership, every module's destroy/rebind behavior, async stale-result/error/empty states and full interaction matrix are not proven by generic registry tests.
+- [x] UI-6.2 shared Navigator Move-to API; UI-6.3 Corkboard context menu; UI-6.4 Candidate/Lore/Quick Idea action audit; UI-6.5 Navigator hierarchy context menu are implemented. Their static/Node regressions are included in exact-HEAD backend CI. **Status: DONE / recheck on HEAD for implementation and source contracts.**
+- [~] Context-menu RU/UK/EN parity and real browser focus/viewport/contrast/touch acceptance remain NOT RUN. Navigator labels still need explicit locale-key verification; fallback English is not a completed translation.
+- [~] UI-4 backend/source test lane: PASS on the exact HEAD above. Separate ui-visual-e2e.yml Playwright workflow: NOT RUN on this exact HEAD. Keep the two gates distinct.
+- [ ] UI-5 local Windows/browser/SillyTavern operator acceptance: NOT RUN. No claim of live KoboldCPP, installed-browser or user-installed ST acceptance.
+
+**Reconciled older UI checkboxes:** UI-0's DB footer REGRESSION and UI-1's “awaiting CI” wording describe the initial baseline, not current code; current implementation is recorded above. UI-3.1's “expanded tests not yet run” is superseded by exact-HEAD backend CI PASS, but its per-feature lifecycle gap remains. UI-6's earlier “Navigator/Corkboard menus not implemented” statements are historical and superseded by UI-6.3/UI-6.5. Historical entries are retained; do not reinterpret them as current status.
+
+**Next UI implementation package:** complete the per-feature lifecycle/listener ownership matrix (bind → destroy → bind → repeated activate) for registered features with real destroy contracts; add regression tests only for concrete defects found. Then run the separate Playwright visual workflow and record RU/UK/EN, keyboard, responsive and high-contrast results independently.
