@@ -183,7 +183,7 @@ class RetrievalGenerationContextTests(unittest.TestCase):
     def _seed_accepted_scene_draft(self):
         db = self.a.db.conn
         db.execute("INSERT INTO writing_books VALUES(?,?,?,?,?,?,?)",
-                   ("book1", "story-1", None, "Book", 0, "planned", "{}", 1, 1))
+                   ("book1", "p1", None, "Book", 0, "planned", "{}", 1, 1))
         db.execute("INSERT INTO writing_chapters VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                    ("chapter1", "book1", None, 1, 0, "Chapter", "planned",
                     None, None, None, "{}", 1, 1))
@@ -296,7 +296,7 @@ class RetrievalGenerationContextTests(unittest.TestCase):
             self.assertTrue(any(x.get("source_uid") == draft_uid for x in preview["results"]))
             revision = preview["source_state_version"]
             self.a.db.conn.execute(
-                "UPDATE writing_object_state SET accepted_draft_uid='other-draft' "
+                "UPDATE writing_object_state SET accepted_draft_uid=NULL "
                 "WHERE branch_uid='b1' AND object_type='scene' AND object_uid='scene1'")
             self.a.db.conn.execute(
                 "UPDATE branches SET state_version=? WHERE branch_uid='b1'", (revision,))
