@@ -1175,25 +1175,10 @@ class NovelForgeVisualE2E(unittest.TestCase):
             lore_audit_panel.evaluate("(element) => { element.open = true; }")
             audit_button = page.locator("#runLoreAudit")
             audit_button.wait_for(state="visible")
-            try:
-                page.wait_for_function("""() => {
-                  const button = document.querySelector('#runLoreAudit');
-                  return !!button && typeof button.onclick === 'function';
-                }""")
-            except Exception as exc:
-                feature_preferences = page.evaluate(
-                    "localStorage.getItem('nf_feature_preferences_v1')"
-                )
-                self.fail(
-                    "Lore feature did not bind its audit button. "
-                    f"diagnostics={diagnostics!r}; "
-                    f"feature_preferences={feature_preferences!r}; "
-                    f"wait={exc}"
-                )
-            # Trigger the actual bound DOM handler after checking that the Lore
-            # feature lifecycle has attached it (avoids a misleading click on
-            # an inert control if activation was skipped).
-            audit_button.evaluate("(element) => element.click()")
+            # Verify the public behavior, not the DOM0 implementation detail:
+            # feature handlers may be installed through onclick or addEventListener.
+            # The rendered audit report below is the authoritative bind/action check.
+            audit_button.click();
             try:
                 page.wait_for_function("""() => {
                   const output = document.querySelector('#loreAuditOutput')?.textContent || '';
