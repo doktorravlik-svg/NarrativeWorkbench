@@ -255,12 +255,14 @@ def build_clean_import(
     base: dict[str, Any],
     incoming: dict[str, Any],
     incoming_prompts: list[Any],
+    *,
+    name_override: str | None = None,
 ) -> tuple[dict[str, Any], set[str], dict[str, str], list[str]]:
     """Build a clean standalone preset from a foreign ST file."""
     from .presets import MANDATORY_PARSER_MODULES, ST_MARKER_IDS
 
     working = copy.deepcopy(base)
-    working["name"] = (incoming.get("name") or "Imported Preset").strip()
+    working["name"] = (name_override or incoming.get("name") or "Imported Preset").strip()
     _apply_st_settings(working, incoming)
 
     mandatory = set(MANDATORY_PARSER_MODULES)
@@ -450,7 +452,7 @@ def import_sillytavern(
     base = store.load_base()
     if use_clean:
         working, st_ids, marker_contents, preserved_markers = build_clean_import(
-            store, base, incoming, incoming_prompts)
+            store, base, incoming, incoming_prompts, name_override=name_override)
     else:
         # Legacy path (NF-native re-import or explicit clean_import=False):
         # original base-mixing behavior, unchanged for backward compatibility.
