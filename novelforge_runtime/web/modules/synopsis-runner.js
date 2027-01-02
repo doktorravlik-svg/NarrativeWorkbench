@@ -95,12 +95,18 @@ export function createSynopsisRunner({ $, api, state, status, notify, withButton
       const resp = await api("/api/memory-queue/runner?branch_uid=" + encodeURIComponent(state.branch));
       const counts = resp?.counts || {};
       const dispatch = resp?.dispatch || {};
+      const dispatchAvailable = resp?.dispatch_available === true;
+      const runnerStatus = $("settingsRunnerStatus");
+      if (runnerStatus) runnerStatus.textContent = dispatchAvailable
+        ? t("settings.system.synopsisRunner.workerReady", "Worker connected.")
+        : t("settings.system.synopsisRunner.workerUnavailable", "Worker is not connected. Queue tasks are stored safely but cannot run yet.");
+      if (runDispatchBtn) runDispatchBtn.disabled = !dispatchAvailable;
       if (synopsisEnabled) synopsisEnabled.checked = !!dispatch.enabled;
       if (synopsisProfile) synopsisProfile.value = dispatch.profile_id || "summary";
       if (synopsisProfileVersion) synopsisProfileVersion.value = dispatch.profile_version || "1";
       const host = $("settingsRunnerCounts");
       if (!host) return;
-      const taskTypes = ["generate_summary", "extract_proposals_from_candidate"];
+      const taskTypes = ["generate_summary", "generate_chapter_summary_rollup", "extract_proposals_from_candidate"];
       const statuses = ["pending", "retry_wait", "leased", "completed", "cancelled", "quarantined"];
       const headers = [t("settings.system.synopsisRunner.taskType")].concat(statuses.map(st => t("settings.system.synopsisRunner." + st)));
       const rows = [];
