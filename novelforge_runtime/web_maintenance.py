@@ -387,22 +387,32 @@ def handle_memory_queue_run_post(handler, adapter, data) -> None:
     })
 
 def handle_memory_queue_replay_post(handler, adapter, data) -> None:
-    """Replay a quarantined task by resetting to pending."""
+    """Create a new replay generation through the canonical Adapter protocol."""
     branch_uid = data.get("branch_uid")
     task_uid = data.get("task_uid")
     reason = data.get("reason", "")
+    actor = data.get("actor", "ui-replay")
     if not isinstance(branch_uid, str) or not branch_uid.strip():
         raise ValueError("branch_uid is required")
     if not isinstance(task_uid, str) or not task_uid.strip():
         raise ValueError("task_uid is required")
     if not isinstance(reason, str) or not reason.strip():
         raise ValueError("reason is required")
-    cur = adapter.db.exec(
-        "UPDATE memory_outbox SET status='pending', quarantine_reason=NULL, last_error=NULL, lease_token=NULL, lease_expires_at=NULL, hard_deadline_at=NULL, heartbeat_at=NULL, attempts=0, updated_at=? WHERE task_uid=? AND branch_uid=? AND status='quarantined'",
-        (int(time.time()), task_uid, branch_uid))
-    if cur.rowcount != 1:
-        raise NotFoundError("quarantined task not found or branch mismatch")
-    handler._send(200, {"ok": True, "task_uid": task_uid, "status": "pending"})
+    if not isinstance(actor, str) or not actor.strip():
+        raise ValueError("actor is required")
+    # Never mutate a quarantined row directly here. The Adapter validates the
+    # immutable input hash, current source snapshot and provider pin, preserves
+    # the original terminal row, and creates a linked task generation.
+    replay = adapter.replay_quarantined_memory_task(
+        task_uid, actor=actor.strip())
+    handler._send(201, {
+        "ok": True,
+        "task_uid": replay["task_uid"],
+        "replay_of_task_uid": replay["replay_of_task_uid"],
+        "status": replay["status"],
+        "reason_recorded": False,
+        "reason_note": "Replay reason is not yet persisted; schema audit field is pending.",
+    })
 
 def handle_memory_queue_cancel_post(handler, adapter, data) -> None:
     """Cancel a pending/leased/retry task."""
