@@ -337,6 +337,15 @@ The earlier checkpoint's statement that the main L1–L5 builder had not yet bee
 - [ ] Next implementation must use canonical Adapter claim → run_chapter_synopsis → heartbeat → completion/quarantine protocol, with bounded scheduler lifecycle and Safe Runner process controls. Never mint lease tokens in the HTTP handler.
 
 
+### Hybrid Memory cross-connection Source Policy fence — 2027-01-02
+
+- [x] Added `test_generation_retrieval_rechecks_source_policy_revocation_from_second_connection` in `tests/test_retrieval_preview.py`.
+- [x] The regression seeds an accepted, POV-classified scene draft, obtains a retrieval preview through one Adapter, then revokes its Source Policy through a second SQLite connection before generation materialization.
+- [x] Expected result is no retrieval injection, zero results and `final_materialization=no_current_authorized_sources`; the preview snippet must not survive a concurrent authorization change.
+- [ ] Exact-HEAD CI has not returned for this test commit. Do not mark the race test as passing until Adapter CI executes it.
+- [ ] This strengthens the W5 policy race matrix; it does not replace live provider/browser acceptance or authorize turning semantic retrieval on by default.
+
+
 ### Queue runner regression-test repair — 2027-01-02
 
 - [x] Moved the manual-run and runner-status integration tests into the SummaryQueueTests fixture that owns a real Adapter/database. They previously sat under a contract-only test class with no setUp, so they could not execute as written.
