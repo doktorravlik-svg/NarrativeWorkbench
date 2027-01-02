@@ -177,6 +177,28 @@ class RetrievalPreviewHttpTests(unittest.TestCase):
         self.assertEqual(meta.get("results_count"), 0)
 
 
+    def test_generation_retrieval_rechecks_acl_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_revoke_acl(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.a.acl.can_inject = lambda *a, **k: (False, "revoked in test")
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_revoke_acl):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
+            )
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))
+        self.assertEqual(meta.get("final_materialization"), "no_current_authorized_sources")
+        self.assertEqual(meta.get("results_count"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
