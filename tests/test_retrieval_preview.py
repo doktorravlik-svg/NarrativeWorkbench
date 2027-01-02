@@ -130,6 +130,57 @@ class RetrievalPreviewHttpTests(unittest.TestCase):
         self.assertEqual(status, 400)
 
 
+    def test_generation_retrieval_re_reads_canonical_source_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_change_source(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.a.db.conn.execute(
+                "UPDATE ledger SET now_value=? WHERE branch_uid=? AND record_uid=?",
+                ("fresh canonical lantern text", "b1", "r1"),
+            )
+            self.a.db.conn.commit()
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_change_source):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
+            )
+        self.assertIn("fresh canonical lantern text", text)
+        self.assertNotIn("lantern in the fog", text)
+        self.assertEqual(meta.get("final_materialization"), "revalidated")
+        self.assertTrue(meta.get("injected"))
+
+    def test_generation_retrieval_drops_all_sources_when_branch_revision_changes_after_preview(self):
+        from unittest.mock import patch
+        import novelforge_runtime.retrieval_orchestrator as orchestrator
+
+        self._set_meta({"retrieval_mode": "auto", "retrieval_strict_pov": True})
+        original = orchestrator.preview_retrieval
+
+        def preview_then_advance_branch(*args, **kwargs):
+            preview = original(*args, **kwargs)
+            self.a.db.conn.execute(
+                "UPDATE branches SET state_version=state_version+1 WHERE branch_uid=?",
+                ("b1",),
+            )
+            self.a.db.conn.commit()
+            return preview
+
+        with patch.object(orchestrator, "preview_retrieval", side_effect=preview_then_advance_branch):
+            text, meta = orchestrator.build_generation_retrieval_context(
+                self.a, branch_uid="b1", query="lantern", generation_mode="Novel",
+            )
+        self.assertIsNone(text)
+        self.assertFalse(meta.get("injected"))
+        self.assertEqual(meta.get("final_materialization"), "stale_branch_revision")
+        self.assertEqual(meta.get("results_count"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
