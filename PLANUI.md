@@ -142,3 +142,5 @@ CI PASS не заменяет локальную проверку в устан�
 
 
 - 2027-01-02: UI-2 second CSS slice: bounded internal scrolling was extended to dynamic Agent Reports/pipeline/role output, Candidates/Quick Idea collections and Export preview/statistics. Added source regression assertions in `tests/test_authoring_ui_js.py`. This reduces pane-height growth without changing IDs, controller wiring or feature behavior. Still PARTIAL: semantic four-group Inspector navigation, visual/keyboard acceptance and exact-HEAD CI remain open.
+
+- 2027-01-02: Added an Inspector structural contract assertion: all five existing tab IDs must map one-to-one to matching panel IDs and reciprocal `aria-labelledby` references. This is a source-level regression guard, not a runtime accessibility pass. Test commit: `c7ae74e9381495b37eca352a2b705ee5109cc7d0`.
