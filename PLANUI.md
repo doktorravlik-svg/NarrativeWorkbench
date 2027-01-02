@@ -158,3 +158,44 @@ CI PASS не заменяет локальную проверку в устан�
 - 2027-01-02: Feature Registry lifecycle test expansion: added disable → re-enable → repeated activate coverage with an active-binding counter (guards against duplicate active binding/listener registration), plus destroy-failure state verification. This strengthens the generic registry contract only; it does not prove every individual UI feature implements a complete destroy/rebind lifecycle. Full per-feature matrix remains open.
 
 - 2027-01-02: UI-2 additional Navigator compaction: Compile/Export and Import manuscript are now collapsed-by-default native disclosure sections. Existing workflow controls, preview/status regions and nested Export Readiness panel remain inside the original IDs; no controller selectors or API behavior changed. Added source assertions for key export/import controls. Browser visual and keyboard acceptance remain pending.
+
+
+## UI-6. Контекстные меню: расширение за пределы редактора
+
+### Фактическое состояние на HEAD перед этим аудитом
+- Существует один `selection-menu` (`modules/selectionmenu.js`), зарегистрированный после `editor` и слушающий `document.contextmenu` в capture phase.
+- Меню открывается только внутри AutumnNote editable root: выделенный текст — обычный right-click; без выделения — только Shift+right-click. Вне редактора событие не перехватывается.
+- Текущие действия редактора: Cut / Copy / Paste as plain text; synonym replace; AI rewrite; find across book; Add to Lore (5 типов); Add to current scene notes; Quick Idea Inbox; Split chapter/scene; Select all.
+- Контекст и selection snapshot сохраняются для асинхронных действий; меню имеет клавиатурную навигацию, submenu, viewport-safe positioning и cleanup в destroy().
+- Navigator уже имеет реальные команды для выбора узла, add-child, move up/down/to и branch-local archive/restore с impact preview + обязательной audit reason. Corkboard уже имеет Open scene и Move up/down, а drag reorder проходит через `requestMove()`.
+
+### Рекомендуемые точки добавления
+| Приоритет | Поверхность | Предлагаемые пункты | Безопасная реализация |
+|---|---|---|---|
+| P1 | Navigator manuscript hierarchy (Book / Chapter / Scene) | Open/select; Add child (только допустимые типы); Move… (только Chapter/Scene); Archive (только Book/Chapter/Scene) | Вызывать существующие controls/commands; Archive обязан пройти текущий impact preview, confirmation и audit reason. Не добавлять отдельный API или обход подтверждений. |
+| P1 | Corkboard scene cards | Open in Editor; Move up/down; Move to… | Переиспользовать `openScene`/shared Navigator selection и существующий `requestMove` contract; не создавать параллельную логику сортировки. |
+| P2 / после отдельного audit | Candidate cards | Open/inspect; compare; accept/reject только если эти действия уже доступны в карточке и их preconditions видимы | Сначала построить action map для `renderCandidateDiff`/candidate markup; acceptance нельзя дублировать упрощённым прямым API вызовом. |
+| P2 / после отдельного audit | Lore entity cards | Open entity; open in Lore; edit/relationship actions только при наличии существующих bound handlers | Использовать Entity Popover ↔ Lore APIs; не создавать вторую реализацию редактирования. |
+| P2 / после отдельного audit | Quick Idea Inbox cards | Open/edit; promote/attach to current target, если такой action уже реализован и проверяет branch/target | Сначала проверить текущие card actions и state guards. |
+
+### Не добавлять контекстное меню без доказанной пользы
+- В поля ввода, текстовые поля Inspector и большие текстовые результаты: там нативное меню браузера и выделение текста важнее.
+- В Timeline и read-only reports, пока нет отдельного действия, которого нельзя удобно выполнить обычным кликом.
+- Не добавлять destructive/permanent delete в контекстное меню. Archive остаётся обратимым и проходит impact preview; permanent delete должен оставаться отдельным явно подтверждаемым workflow.
+- Не превращать меню редактора в длинный каталог: показывать только действия, применимые к текущему selection и target; сгруппировать Writing / Find / Organize, оставить disabled states только там, где они объясняют недоступность.
+
+### Реализационные требования
+1. Сначала общий menu controller должен различать editor-selection context и object context, не перехватывая browser context menu в неподдерживаемых областях.
+2. Для Navigator/Corkboard предпочтителен один объектный menu builder с типизированным context (`objectType`, `objectUid`, `branchUid`, `sourceSurface`) и разрешённым списком actions; команды должны повторно валидировать текущую ветку и существование объекта после открытия меню.
+3. Меню должно открываться мышью и клавиатурой (ContextMenu key / Shift+F10); на touch устройствах не полагаться на long-press как единственный способ доступа — существующие видимые кнопки остаются.
+4. Позиционирование должно учитывать viewport и scroll; закрытие по Escape/outside click/scroll/resize/blur; focus restoration и ARIA menu semantics.
+5. Добавить RU/UK/EN labels, unit/DOM tests на context filtering, stale branch/target, action delegation, keyboard и cleanup/rebind; затем Playwright desktop/narrow/mobile acceptance.
+6. Не добавлять новые feature registrations ради того же меню, если текущий `selection-menu` может быть расширен без циклических зависимостей. Если lifecycle/объём станет сложным — выделить отдельный `object-context-menu` feature с явными dependencies.
+
+### Статус
+- [x] Проведён source audit текущего editor menu и доступных команд Navigator/Corkboard.
+- [x] Определены безопасные P1 точки и P2 поверхности для отдельного action audit.
+- [ ] Реализовать Navigator object context menu.
+- [ ] Реализовать Corkboard scene context menu.
+- [ ] Провести Candidate / Lore / Quick Idea action audit перед расширением.
+- [ ] Добавить unit/DOM/Playwright coverage и пройти RU/UK/EN + keyboard/touch acceptance.
