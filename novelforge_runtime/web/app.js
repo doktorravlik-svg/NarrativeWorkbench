@@ -243,7 +243,7 @@ const presetsFeature=createPresetsFeature({$,api,state:uiState,status,notify,wit
 const settingsFeature = createSettingsFeature({ $, api, state: uiState, status, withButtonBusy, notify, featureRegistry, onProviderChanged: (info) => { void statusboard.refreshProviderStatus?.(info); }, askText, askConfirm });
 const stylePolicyControls = createStylePolicyControls({ $, api, state: uiState, notify, askConfirm, getProjectMetadata, parseMetadata, loadHierarchy: () => loadHierarchy() });
 stylePolicyControls.bind();
-let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove}=navigatorFeature;
+let {loadBranches,loadHierarchy,addHierarchy,selectHierarchyTarget,selectSiblingScene,findSiblingSceneUid,siblingSceneBoundary,loadDocuments,selectDocument,renderTarget,renderBreadcrumb,requestMove,openMoveMenu}=navigatorFeature;
 const _loadHierarchy = loadHierarchy;
 loadHierarchy = async (...args) => { const r = await _loadHierarchy(...args); try { window.NF_refreshNarrativeStylePanel?.(); } catch {} try { window.NF_refreshModulePolicyPanel?.(); } catch {} try { window.NF_refreshContinuityFilterPanel?.(); } catch {} return r; };
 const _selectHierarchyTarget=selectHierarchyTarget;
@@ -286,7 +286,7 @@ const sceneSplitMergeFeature = createSceneSplitMergeFeature({$,api,state:uiState
 featureRegistry.register("scene-split-merge", sceneSplitMergeFeature, ["editor"], { kind: "optional", description: "Split and merge scene actions", requiredElements: ["#splitSceneBtn", "#mergeSceneBtn"] }); activateFeature("scene-split-merge");
 const branchCompareFeature = createBranchCompareFeature({$,api,state:uiState,status,notify,loadDrafts,captureNavigationContext,isNavigationContextCurrent,askConfirm,askText,withLock});
 featureRegistry.register("branch-compare", branchCompareFeature, ["editor"], { kind: "optional", description: "Branch diff compare and merge apply", requiredElements: ["#compareBranchesBtn", "#branchDiffOutput"] }); activateFeature("branch-compare");
-const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
+const corkboardFeature = createCorkboardFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,requestMove,openMoveMenu,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 const plotGridFeature = createPlotGridFeature({$,api,state:uiState,status,notify,captureNavigationContext,isNavigationContextCurrent,openScene:(uid)=>selectHierarchyTarget("scene", uid),showEditor:()=>setWritingView("editor")});
 // Phase 8.4: contradiction receipts + Pinned Reference. `receipts` is
 // declared before entities (onPinEntity late-binds), so details.js — created
