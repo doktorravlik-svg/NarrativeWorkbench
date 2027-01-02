@@ -194,6 +194,115 @@ class ApprovedVectorDocumentsBatchTests(unittest.TestCase):
         self.assertEqual(_approved_vector_documents(FakeAdapter(), "b1", "hero", []), [])
 
 
+    def test_w5_policy_metadata_is_prefetched_and_passed_to_canonical_validator(self):
+        class ACL:
+            def __init__(self):
+                self.checked = []
+
+            def can_inject(self, record, pov_char, participants):
+                self.checked.append(record["source_uid"])
+                return True, "allowed"
+
+            def can_narrate(self, record, pov_char):
+                return True
+
+        class DB:
+            def __init__(self):
+                self.calls = []
+
+            def query(self, sql, params):
+                self.calls.append((sql, params))
+                self.assertion = None
+                if "writing_source_policies" in sql:
+                    return [{
+                        "source_kind": params[1], "source_uid": uid,
+                        "visibility": "character", "epistemic_role": "world_fact",
+                        "known_by": "[]", "source_hash": "a" * 64, "policy_revision": 2,
+                    } for uid in params[2:]]
+                raise AssertionError("No per-source policy/body SELECT expected here")
+
+        class FakeAdapter:
+            def __init__(self):
+                self.db = DB()
+                self.acl = ACL()
+                self.validated = []
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "scene_draft", "source_uid": f"d{i}",
+                         "parent_uid": "scene", "title": "Draft"} for i in range(25)]
+
+            def _authorized_writing_source(self, branch_uid, kind, uid, pov_char,
+                                           participants, policy_override=None):
+                self.validated.append((kind, uid, policy_override))
+                return {"body": "Accepted prose " + uid}
+
+        adapter = FakeAdapter()
+        docs = _approved_vector_documents(adapter, "b1", "hero", ["hero"])
+        self.assertEqual(len(docs), 25)
+        self.assertEqual(len(adapter.db.calls), 1)
+        self.assertIn("source_uid IN (", adapter.db.calls[0][0])
+        self.assertEqual(len(adapter.db.calls[0][1]), 27)
+        self.assertEqual(len(adapter.acl.checked), 25)
+        self.assertEqual(len(adapter.validated), 25)
+        self.assertTrue(all(item[2]["policy_revision"] == 2 for item in adapter.validated))
+
+    def test_w5_policy_prefilter_denial_skips_canonical_body_read(self):
+        class ACL:
+            def can_inject(self, record, pov_char, participants):
+                return False, "not-known"
+
+            def can_narrate(self, record, pov_char):
+                return False
+
+        class DB:
+            def query(self, sql, params):
+                return [{
+                    "source_kind": "scene_draft", "source_uid": "d1",
+                    "visibility": "character", "epistemic_role": "character_belief",
+                    "known_by": "[]", "source_hash": "a" * 64, "policy_revision": 1,
+                }]
+
+        class FakeAdapter:
+            db = DB()
+            acl = ACL()
+            canonical_reads = 0
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "scene_draft", "source_uid": "d1"}]
+
+            def _authorized_writing_source(self, *args, **kwargs):
+                self.canonical_reads += 1
+                raise AssertionError("body must not be read after ACL prefilter denial")
+
+        adapter = FakeAdapter()
+        self.assertEqual(_approved_vector_documents(adapter, "b1", "hero", []), [])
+        self.assertEqual(adapter.canonical_reads, 0)
+
+    def test_w5_policy_batch_query_failure_fails_closed(self):
+        class ACL:
+            def can_inject(self, *args):
+                raise AssertionError("ACL must not run after policy query failure")
+
+            def can_narrate(self, *args):
+                raise AssertionError("ACL must not run after policy query failure")
+
+        class DB:
+            def query(self, sql, params):
+                raise RuntimeError("policy store unavailable")
+
+        class FakeAdapter:
+            db = DB()
+            acl = ACL()
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "scene_draft", "source_uid": "d1"}]
+
+            def _authorized_writing_source(self, *args, **kwargs):
+                raise AssertionError("canonical source must not be read")
+
+        self.assertEqual(_approved_vector_documents(FakeAdapter(), "b1", "hero", []), [])
+
+
 class RetrievalPreviewHttpTests(unittest.TestCase):
     def setUp(self):
         self.a = Adapter(":memory:", REGISTRY)
