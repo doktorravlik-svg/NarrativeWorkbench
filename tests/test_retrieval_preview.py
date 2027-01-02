@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
 from novelforge_adapter.placement_backfill import initialize_branch_placements
-from novelforge_runtime.retrieval_orchestrator import preview_retrieval, build_generation_retrieval_context
+from novelforge_runtime.retrieval_orchestrator import (\n    preview_retrieval, build_generation_retrieval_context, _approved_vector_documents,\n)
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
@@ -85,6 +85,75 @@ class RetrievalPreviewTests(unittest.TestCase):
     def test_invalid_mode(self):
         with self.assertRaises(ValueError):
             preview_retrieval(self.a, branch_uid="b1", query="x", mode="bogus")
+
+
+class ApprovedVectorDocumentsBatchTests(unittest.TestCase):
+    def test_ledger_sources_are_loaded_in_one_bounded_batch_and_acl_checked_per_row(self):
+        class ACL:
+            def __init__(self):
+                self.checked = []
+
+            def can_inject(self, record, pov_char, participants):
+                self.checked.append(record["record_uid"])
+                return True, "allowed"
+
+            def can_narrate(self, record, pov_char):
+                return True
+
+        class DB:
+            def __init__(self):
+                self.statements = []
+
+            def query(self, sql, params):
+                self.statements.append((sql, params))
+                return [
+                    {"record_uid": uid, "rec_type": "secret", "epistemic_role": "world_fact",
+                     "lifecycle_state": "active", "assertion_status": "active",
+                     "now_value": "Secret " + uid, "visibility": "character",
+                     "known_by": "[]", "record_version": 1}
+                    for uid in params[1:]
+                ]
+
+        class FakeAdapter:
+            def __init__(self):
+                self.db = DB()
+                self.acl = ACL()
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "ledger", "source_uid": f"r{i}",
+                         "parent_uid": "hero", "title": "secret"}
+                        for i in range(25)]
+
+        adapter = FakeAdapter()
+        docs = _approved_vector_documents(adapter, "b1", "hero", ["hero"])
+        self.assertEqual(len(docs), 25)
+        self.assertEqual(len(adapter.db.statements), 1)
+        sql, params = adapter.db.statements[0]
+        self.assertIn("record_uid IN (", sql)
+        self.assertEqual(len(params), 26)
+        self.assertEqual(len(adapter.acl.checked), 25)
+        self.assertEqual({doc["layer"] for doc in docs}, {"L4"})
+
+    def test_ledger_batch_query_failure_fails_closed_without_acl_or_text(self):
+        class ACL:
+            def can_inject(self, *args):
+                raise AssertionError("ACL must not run without canonical rows")
+
+            def can_narrate(self, *args):
+                raise AssertionError("ACL must not run without canonical rows")
+
+        class DB:
+            def query(self, sql, params):
+                raise RuntimeError("database unavailable")
+
+        class FakeAdapter:
+            db = DB()
+            acl = ACL()
+
+            def _canonical_fts_rows(self, branch_uid):
+                return [{"source_kind": "ledger", "source_uid": "r1"}]
+
+        self.assertEqual(_approved_vector_documents(FakeAdapter(), "b1", "hero", []), [])
 
 
 class RetrievalPreviewHttpTests(unittest.TestCase):
