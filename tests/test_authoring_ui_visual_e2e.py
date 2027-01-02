@@ -419,6 +419,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             # Re-activating the panel is unnecessary once branch restoration and
             # the API payload have both been observed; the DOM wait above now
             # verifies the actual render rather than masking a lifecycle race.
+            page.locator("#quickIdeaInboxPanel > summary").click()
             card = page.locator("#quickIdeaList .item").filter(has_text="A letter under the floorboards")
             card.wait_for(state="visible")
             self.assertTrue(card.get_by_role("button", name="Archive").is_visible())
@@ -854,6 +855,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
                     f"documents={page.locator('#documents').inner_html()!r}; "
                     f"diagnostics={diagnostics!r}; wait={exc}"
                 )
+            page.locator("[data-inspector-group=checks]").click()
             page.locator("#tabChecks").click()
             page.locator("#runAuthorNotesAudit").click()
             page.wait_for_function("""() => {
@@ -1028,6 +1030,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
             page.wait_for_function("""() =>
               document.querySelector('#branchSelector')?.value === 'voice-branch'
             """)
+            page.locator("[data-inspector-group=materials]").click()
             page.locator("#tabAgents").click()
             page.locator("#agentRole").select_option("line_editor")
             page.wait_for_function(
@@ -1122,6 +1125,7 @@ class NovelForgeVisualE2E(unittest.TestCase):
               document.querySelector('#branchSelector')?.value === 'lore-branch'
             """)
             page.locator("#navTabLore").click()
+            page.locator("#navPanelLore").wait_for(state="visible")
             page.wait_for_function("""() => {
               const list = document.querySelector('#loreList');
               return !!list && list.textContent.includes('old_witness') &&
