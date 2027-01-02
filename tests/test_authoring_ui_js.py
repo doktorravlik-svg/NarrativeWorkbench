@@ -1694,3 +1694,18 @@ assert '<summary class="nav-collapsible-summary">' in _ui2_html and 'data-i18n="
 for _control_id in ("quickIdeaTitle", "quickIdeaCategory", "quickIdeaContent", "captureQuickIdea", "quickIdeaSceneUid", "quickIdeaSearch", "quickIdeaList"):
     assert f'id="{_control_id}"' in _ui2_html, f"Collapsing Quick Idea Inbox must preserve control #{_control_id}"
 assert '#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible' in _ui2_modern_css, "Navigator collapsible sections must retain visible keyboard focus"
+
+
+# --- UI-2 Export / Import Navigator disclosure contract ---
+_ui2_export_start = _ui2_html.index('<details class="panel stack nav-collapsible" id="exportPanel">')
+_ui2_import_start = _ui2_html.index('<details class="panel stack nav-collapsible" id="importPanel">')
+_ui2_lore_start = _ui2_html.index('id="navPanelLore"', _ui2_import_start)
+_ui2_export_block = _ui2_html[_ui2_export_start:_ui2_import_start]
+_ui2_import_block = _ui2_html[_ui2_import_start:_ui2_lore_start]
+assert '<summary class="nav-collapsible-summary">' in _ui2_export_block
+assert '<summary class="nav-collapsible-summary">' in _ui2_import_block
+for _control_id in ("exportPreset", "exportFormat", "exportMode", "exportStats", "exportPreview", "exportAliasPreview", "exportDownload", "exportPreviewOutput", "exportReadinessRun"):
+    assert f'id="{_control_id}"' in _ui2_export_block, f"Export collapse must preserve #{_control_id}"
+for _control_id in ("importFile", "importMode", "importReason", "importPreview", "importConfirm", "importPreviewOutput"):
+    assert f'id="{_control_id}"' in _ui2_import_block, f"Import collapse must preserve #{_control_id}"
+assert "</details>" in _ui2_export_block and "</details>" in _ui2_import_block, "Navigator disclosures must close correctly"
