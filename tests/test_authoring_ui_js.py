@@ -1219,7 +1219,7 @@ assert not _missing_activation, (
 
 
 # UI-2 Navigator compaction: Freeform documents stays available but collapsed by default.
-assert re.search(r'<details class="panel stack nav-collapsible" id="documentsPanel">\\s*<summary class="nav-collapsible-summary">', html), "Freeform documents must be a collapsed-by-default disclosure section"
+assert re.search(r'<details class="panel stack nav-collapsible" id="documentsPanel">\s*<summary class="nav-collapsible-summary">', html), "Freeform documents must be a collapsed-by-default disclosure section"
 assert all(f'id="{_id}"' in html for _id in ("documents", "refreshDocs", "newDocument", "createDocument")), "Compacting Freeform documents must preserve all controller target IDs"
 assert "#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible" in modern_layer_css, "Collapsed Navigator sections must retain visible keyboard focus styling"
 
