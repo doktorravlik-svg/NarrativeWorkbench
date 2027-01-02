@@ -7,12 +7,11 @@ and materialize canonical text through ``retrieval_boundary``. The optional
 ``model2vec`` dependency is imported lazily and the feature degrades explicitly
 when the local model or the index is unavailable.
 
-L1-L5 retrieval mapping (see ``RETRIEVAL_LAYER_MAP``):
-- L1 scene_state: structured runtime state, never vectorized.
-- L2 events: structural POV-filtered event log, not a retrieval channel.
-- L3 init cards: structural deterministic selection, not a retrieval channel.
-- L4 ledger knowledge facts: vector-indexed (ACL checked at collection).
-- L5 accepted writing prose/notes: vector-indexed (source policy checked).
+Memory context layers and writing retrieval are distinct:
+- L1 scene_state, L2 POV-filtered events, L3 INIT/Canon: structural context.
+- L4 Ledger knowledge/secret/clue/belief/rumor: vector candidates after ACL.
+- L5 summaries: deterministic summary context, not indexed here.
+- W5 accepted writing sources/notes: supplementary writing retrieval after Source Policy.
 """
 from __future__ import annotations
 
@@ -200,10 +199,10 @@ class VectorIndex:
     def stored_state(self, branch_uid: str, model_id: str) -> dict[tuple[str, str], tuple[str, str]]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT source_kind, source_uid, content_hash, policy_digest "
+                "SELECT source_kind, source_uid, content_hash, policy_digest, layer "
                 "FROM retrieval_vectors WHERE branch_uid=? AND model_id=?",
                 (branch_uid, model_id)).fetchall()
-        return {(r["source_kind"], r["source_uid"]): (r["content_hash"], r["policy_digest"])
+        return {(r["source_kind"], r["source_uid"]): (r["content_hash"], r["policy_digest"], r["layer"])
                 for r in rows}
 
     def sync(self, branch_uid: str, model_id: str, docs: list[dict[str, Any]],
@@ -225,11 +224,15 @@ class VectorIndex:
             key = (str(doc["source_kind"]), str(doc["source_uid"]))
             wanted[key] = doc
         to_encode: list[dict[str, Any]] = []
+        relabel: list[dict[str, Any]] = []
         unchanged = 0
         for key, doc in wanted.items():
             prior = existing.get(key)
-            if prior == (doc["content_hash"], doc["policy_digest"]):
-                unchanged += 1
+            if prior is not None and prior[:2] == (doc["content_hash"], doc["policy_digest"]):
+                if prior[2] != doc["layer"]:
+                    relabel.append(doc)
+                else:
+                    unchanged += 1
                 continue
             to_encode.append(doc)
         vectors = None
@@ -244,6 +247,11 @@ class VectorIndex:
                         "DELETE FROM retrieval_vectors WHERE branch_uid=? AND model_id=? "
                         "AND source_kind=? AND source_uid=?",
                         (branch_uid, model_id, key[0], key[1]))
+                for doc in relabel:
+                    conn.execute(
+                        "UPDATE retrieval_vectors SET layer=? WHERE branch_uid=? AND model_id=? "
+                        "AND source_kind=? AND source_uid=?",
+                        (doc["layer"], branch_uid, model_id, doc["source_kind"], doc["source_uid"]))
                 if to_encode and vectors is not None:
                     for idx, doc in enumerate(to_encode):
                         vec = np.asarray(vectors[idx], dtype=np.float32)
@@ -266,7 +274,7 @@ class VectorIndex:
                 conn.rollback()
                 raise
         return {"indexed": len(wanted), "encoded": len(to_encode),
-                "unchanged": unchanged, "removed": len(removed)}
+                "relabelled": len(relabel), "unchanged": unchanged, "removed": len(removed)}
 
     def search(self, branch_uid: str, model_id: str, query_vector,
                *, eligible: Mapping[tuple[str, str], tuple[str, str]],
