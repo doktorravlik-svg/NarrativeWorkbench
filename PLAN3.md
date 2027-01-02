@@ -1971,3 +1971,12 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Exported Navigator's existing Move-to dialog as a narrow API and injected it into Corkboard; all move safety checks remain in Navigator's existing implementation.
 - [ ] Corkboard does not yet expose the context-menu action; object-menu implementation and keyboard/browser acceptance remain open.
 - [ ] Exact-HEAD test/CI evidence and local visual acceptance are required before closing UI-6.
+
+
+## UI continuation — Corkboard scene context menu (2027-01-02)
+
+- [x] Added Corkboard context menu actions Open scene and Move to… through existing Navigator/Corkboard APIs.
+- [x] Added mouse + ContextMenu / Shift+F10 access and branch/scene revalidation before dispatch.
+- [x] Added Escape/outside/scroll/blur dismissal and keyboard focus restoration on Escape.
+- [ ] CSS, responsive/contrast/focus browser acceptance, lifecycle cleanup/rebind and exact-HEAD CI remain pending.
+- [ ] Navigator object menu and P2 Candidate/Lore/Quick Idea action audits remain pending.
