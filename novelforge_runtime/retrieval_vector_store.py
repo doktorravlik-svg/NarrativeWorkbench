@@ -311,7 +311,8 @@ class VectorIndex:
                 "SELECT source_kind, source_uid, layer, content_hash, policy_digest, dim, vector "
                 "FROM retrieval_vectors WHERE branch_uid=? AND model_id=?",
                 (branch_uid, model_id)).fetchall()
-        scored: list[tuple[float, str, str, str]] = []
+        valid_vectors = []
+        valid_rows = []
         for row in rows:
             key = (row["source_kind"], row["source_uid"])
             expected = eligible.get(key)
@@ -324,10 +325,16 @@ class VectorIndex:
             vec = np.frombuffer(row["vector"], dtype=np.float32)
             if vec.shape[0] != q.shape[0] or not np.isfinite(vec).all():
                 continue
-            score = float(np.dot(vec, q)) if qn > 0 else 0.0
-            if not np.isfinite(score):
-                continue
-            scored.append((score, row["source_kind"], row["source_uid"], row["layer"]))
+            valid_vectors.append(vec)
+            valid_rows.append(row)
+        scored: list[tuple[float, str, str, str]] = []
+        if valid_vectors:
+            matrix = np.vstack(valid_vectors)
+            scores = matrix @ q if qn > 0 else np.zeros(len(valid_rows), dtype=np.float32)
+            for score, row in zip(scores, valid_rows):
+                value = float(score)
+                if np.isfinite(value):
+                    scored.append((value, row["source_kind"], row["source_uid"], row["layer"]))
         scored.sort(key=lambda item: (-item[0], item[1], item[2]))
         return [{"source_kind": kind, "source_uid": uid, "layer": layer, "score": score}
                 for score, kind, uid, layer in scored[:limit]]
