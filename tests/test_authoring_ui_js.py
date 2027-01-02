@@ -176,6 +176,9 @@ _panel_by_id = {panel_id: (name, labelledby) for name, panel_id, labelledby in _
 for _name, _panel_id in _inspector_tabs:
     assert _panel_id in _panel_by_id and _panel_by_id[_panel_id][0] == _name, f"Inspector tab {_name} must control its matching panel"
     assert _panel_by_id[_panel_id][1] == "tab" + _name.title(), f"Inspector panel {_panel_id} must label itself from its tab"
+assert all(f'data-inspector-group="{group}"' in html for group in ("scene", "materials", "checks", "more")), "Inspector must expose four semantic top-level groups"
+assert 'id="inspectorTabsMaterials"' in html and 'data-inspector-tab="agents"' in html and 'data-inspector-tab="candidates"' in html, "Materials group must retain Agents and Candidates as existing sub-tabs"
+assert "INSPECTOR_GROUP_DEFAULT_TAB" in html and "syncInspectorNavigation(name)" in html and '.filter(x => !x.closest("[hidden]"))' in html, "Inspector group selection, persisted-tab restoration and visible-group keyboard navigation must stay synchronized"
 assert "function setInspectorTab" in html and "ArrowRight" in html, "Inspector tabs must support keyboard navigation"
 assert "writeUIPreferences" in html and "readUIPreferences" in html and "novelforge.ui.v1" in scripts[4], "Workspace preferences must use shared state module"
 assert "export function createNavigator" in scripts[5] and "async function loadHierarchy" in scripts[5] and "async function selectDocument" in scripts[5], "Navigator module must own branch tree and document selection"
