@@ -242,6 +242,34 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 }
 
 
+/* Four semantic Inspector groups; existing tab panels/controllers remain intact. */
+#inspectorPane .inspector-groups{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:4px;
+  padding:6px 0 4px;
+}
+#inspectorPane .inspector-groups button{
+  min-width:0;
+  min-height:32px;
+  padding:5px 3px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:.82em;
+}
+#inspectorPane .inspector-groups button[aria-pressed="true"]{
+  border-color:var(--accent);
+  background:color-mix(in srgb,var(--accent) 13%,var(--panel));
+  color:var(--text);
+}
+#inspectorPane .inspector-subtabs{min-width:0}
+#inspectorPane .inspector-subtabs [hidden]{display:none!important}
+#inspectorPane .inspector-tabs{grid-template-columns:repeat(2,minmax(0,1fr));padding:2px 0 7px;border-bottom:0}
+#inspectorPane .inspector-tabs button{min-height:30px}
+@media(max-width:480px){
+  #inspectorPane .inspector-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* ---------- UI-2: compact, bounded side-panel navigation ---------- */
 /* Keep the five existing Inspector controllers and their tab semantics;
    present them as a compact two-column switcher instead of a wrapped ribbon. */
