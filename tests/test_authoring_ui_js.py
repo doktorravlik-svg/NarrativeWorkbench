@@ -1188,7 +1188,7 @@ assert 'featureRegistry.register("lore", loreFeature, ["mentions", "entities"]' 
 # hand-picked dependencies. The second argument is a simple feature variable
 # in app.js; dependencies are the third argument.
 _registration_rows = re.findall(
-    r'featureRegistry\\.register\\("([^"]+)"\\s*,\\s*[^,]+,\\s*\\[([^\\]]*)\\]',
+    r'featureRegistry\.register\("([^"]+)"\s*,\s*[^,]+,\s*\[([^\]]*)\]',
     _app_js,
 )
 _registration_names = [name for name, _ in _registration_rows]
@@ -1199,7 +1199,7 @@ assert len(_registration_names) == len(set(_registration_names)), (
 _registration_set = set(_registration_names)
 _unknown_feature_deps = {}
 for _feature_name, _raw_deps in _registration_rows:
-    _deps = re.findall(r'"([^"]+)"|\\'([^\\']+)\\'', _raw_deps)
+    _deps = re.findall(r"\"([^\"]+)\"|'([^']+)'", _raw_deps)
     _deps = [a or b for a, b in _deps]
     _unknown = [dep for dep in _deps if dep not in _registration_set]
     if _unknown:
@@ -1210,7 +1210,7 @@ assert not _unknown_feature_deps, (
 )
 _missing_activation = [
     name for name in _registration_names
-    if not re.search(r'activateFeature\\("' + re.escape(name) + r'"\\)', _app_js)
+    if not re.search(r'activateFeature\("' + re.escape(name) + r'"\)', _app_js)
 ]
 assert not _missing_activation, (
     "Registered features have no explicit startup activation path: "
