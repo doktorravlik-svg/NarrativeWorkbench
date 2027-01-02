@@ -249,15 +249,18 @@ export function createCorkboardFeature(deps) {
     const onPointer = event => { if (objectMenu && !objectMenu.contains(event.target)) closeObjectMenu(false); };
     const onScroll = () => closeObjectMenu(false);
     const onBlur = () => closeObjectMenu(false);
+    const onResize = () => closeObjectMenu(false);
     document.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onPointer, true);
     document.addEventListener("scroll", onScroll, true);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("resize", onResize);
     objectMenuCleanup = () => {
       document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onPointer, true);
       document.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("resize", onResize);
     };
     menu.querySelector("[role=menuitem]")?.focus();
   }
