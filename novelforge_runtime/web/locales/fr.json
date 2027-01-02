@@ -474,7 +474,8 @@
         "dormantHeader": "Entités dormantes — absentes des {count} dernières scènes :",
         "dormantNone": "Aucune entité dormante dans la fenêtre de scènes vérifiée.",
         "dormantItem": "· {name} — dernière apparition : {scene} (il y a {count} scènes)",
-        "dormantUnavailable": "Vérification ignorée : aucune liste de scènes ordonnée disponible."
+        "dormantUnavailable": "Vérification ignorée : aucune liste de scènes ordonnée disponible.",
+        "running": "Vérification du Lore en cours…"
       },
       "ooc": {
         "title": "Assistant monde (OOC)",
