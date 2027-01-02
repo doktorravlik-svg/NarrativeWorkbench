@@ -2007,3 +2007,15 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Added mouse + ContextMenu / Shift+F10, keyboard navigation, dismissal and focus restoration.
 - [x] Added branch/navigation epoch/object existence guards and hardened add/move prompt workflows against context changes.
 - [ ] RU/UK/EN verification, browser acceptance and exact-HEAD CI remain open. See PLANUI.md UI-6.5.
+
+
+
+## UI exact-HEAD reconciliation — 2027-01-02
+
+- [x] The previous UI-3.1 registration-graph/test-pending note is superseded for its static contracts: current HEAD b759b10afd7a9f23d5b56a3241c497fba8f3dd12, backend CI run 53261886415 PASS across adapter-tests, Windows cross-process storage and pinned SillyTavern 1.20.1 native plugin-loader smoke.
+- [x] UI-6.2 shared Move-to API, UI-6.3 Corkboard scene context menu, UI-6.4 Candidate/Lore/Quick Idea action audit and UI-6.5 Navigator hierarchy context menu are implemented and their source/Node regressions are included in the exact-HEAD backend suite.
+- [~] UI-1 SQLite footer request fencing and UI-2 compact Inspector/Navigator slices are implemented; overall UI-2 remains partial because full Navigator compaction and operator visual/keyboard acceptance are open.
+- [~] UI-3 remains partial: all-registration source checks and generic registry lifecycle tests exist, but the per-feature listener ownership/destroy/rebind matrix and complete UI state/error/empty interaction coverage remain open.
+- [ ] Separate Playwright visual E2E workflow on this exact SHA: NOT RUN. Local Windows/browser/SillyTavern acceptance: NOT RUN. Backend CI PASS must not be presented as UI visual or operator acceptance.
+- [ ] RU/UK/EN verification of the new Navigator context-menu labels and responsive/high-contrast/touch acceptance remain open.
+- Source of detail: PLANUI.md section “UI reconciliation — exact HEAD 2027-01-02”. Historical entries above remain unchanged.
