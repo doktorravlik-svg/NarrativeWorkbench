@@ -1989,4 +1989,5 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 
 - [x] Corrected listener ownership: delegated contextmenu/keyboard handlers bind once to the board, and toolbar/surface handlers are removed on destroy/rebind.
 - [x] Added viewport-resize dismissal and test assertions for listener cleanup.
+- [x] Captured navigation epoch with the menu and reject actions if branch/target navigation changed while the menu was open.
 - [ ] Navigator object menu, Candidate/Lore/Quick Idea action audit, real-browser responsive/contrast acceptance and exact-HEAD CI remain open.
