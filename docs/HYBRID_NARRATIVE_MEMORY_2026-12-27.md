@@ -1,6 +1,6 @@
 # Hybrid Narrative Memory retrieval — experimental design (2026-12-27)
 
-Status: pure RRF prototype only; no model dependency, index, migration, runtime integration or measured performance.
+Status note (2027-01-02): the original 2026-12-27 section below is retained as the historical design baseline, but its opening status is superseded. The current branch has an opt-in retrieval orchestrator, lexical/vector channels, local vector sidecar, RRF fusion, Source Policy/ACL checks, preview UI/settings and a generation integration path. Hybrid Memory remains PARTIAL / experimental because final prompt materialization still reuses preview snippets instead of re-reading canonical source content and revalidating current policy, ACL, lifecycle and branch revision in one final storage snapshot. See docs/HYBRID_RETRIEVAL_RUNBOOK.md and PLAN4.md for current evidence and gates.
 
 ## Architecture
 SQLite remains authoritative. Resolve branch, lifecycle, revision and ACL eligibility before candidate retrieval and before per-channel LIMIT. FTS5 provides exact lexical retrieval; Blink multilingual 64M INT8 is a proposed dense channel; Shimmer multilingual is a proposed sparse channel. Fuse authorized candidates using deterministic RRF. Revalidate ACL and source revision before materializing context. Fail closed if authorization cannot be established.
