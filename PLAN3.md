@@ -1937,3 +1937,6 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [x] Quick Idea Inbox changed to native collapsed-by-default `details`; existing inner IDs and handlers remain mounted.
 - [x] Added visible keyboard-focus styling and source regression assertions for key controls.
 - [ ] Browser visual/keyboard acceptance and remaining Navigator compaction are still open. This is a partial UI slice, not UI-2 completion.
+
+- [x] Expanded generic Feature Registry tests for safe disable/re-enable idempotence and cleanup failure reporting.
+- [ ] Per-feature destroy/rebind and real DOM listener duplication audit remains open; generic registry tests do not close UI-3.
