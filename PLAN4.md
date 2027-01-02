@@ -256,3 +256,10 @@ The source-level audit corrected an actual namespace mismatch: ContextMixin L5 m
 ## Module Context policy — advisory-only (2027-01-02)
 
 <badge label="BLOCKED for generation injection" color="warning" /> The recorded decision remains advisory-only. A source audit found and removed an unintended Runtime.generate() call that appended Module Context despite the design-only contract. Runtime no longer imports/calls the builder; preview_module_context and /api/module-policy/context-preview remain inspection-only. Regression: tests/test_standalone_runtime.py verifies no builder call and no [Module Context] prompt block. Exact-HEAD CI pending. Do not re-enable injection or missing_required blocking without a new explicit approval.
+
+### Hybrid final materialization regression expansion — 2027-01-02
+
+- [x] Added chapter accepted-pointer revocation after preview.
+- [x] Added freeform accepted-pointer revocation after preview.
+- [x] Added a real second SQLite connection that advances the branch revision after preview; generation must drop all candidates as `stale_branch_revision`.
+- [ ] Exact-HEAD adapter CI for these tests is pending. Broader multi-connection source-policy and lifecycle stress coverage remains open.
