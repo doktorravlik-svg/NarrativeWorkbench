@@ -445,7 +445,9 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
                         (branch_uid, *batch))
                 except Exception:
                     rows = []
-                target.update((str(row.get(column)), dict(row)) for row in rows)
+                for row in rows:
+                    item = dict(row)
+                    target[str(item.get(column))] = item
         for offset in range(0, len(event_uids), 400):
             batch = event_uids[offset:offset + 400]
             if not batch:
@@ -459,7 +461,8 @@ def _preview_mentions(adapter, *, branch_uid: str, generation_mode: Any, pov_cha
             except Exception:
                 rows = []
             for row in rows:
-                event_ledger_records.setdefault(str(row.get("ref_event_uid") or ""), []).append(dict(row))
+                item = dict(row)
+                event_ledger_records.setdefault(str(item.get("ref_event_uid") or ""), []).append(item)
 
     allowed: set[str] = set()
     if isinstance(pov_char, str) and pov_char.strip():
