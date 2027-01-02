@@ -174,3 +174,7 @@ Source report: `p2_report_20270102_101808.json`; benchmark `p2_morphology_and_sh
 - Although 32 documents were requested, the JSON contains 13 measurement records (4 Lane A + 9 Lane B); Lane C contains package metadata, not query records.
 
 **Decision:** keep current production search defaults and zero-dependency policy unchanged. Preserve the existing bounded literal fallback as a candidate for short/CJK queries, but require repeated p50/p95 runs, a broader multilingual corpus and explicit ACL/lifecycle/revision stress cases before changing thresholds or adopting native dependencies. This benchmark does **not** measure Hybrid Memory vector retrieval, RRF quality or final prompt materialization.
+
+### Final materialization regression expansion — 2027-01-02
+
+Added tests for clearing accepted pointers after preview for both chapter drafts and freeform drafts, plus a real second-SQLite-connection branch revision change between preview and final materialization. These tests assert fail-closed outcomes (`no_current_authorized_sources` or `stale_branch_revision`) and no prompt injection. They are committed but exact-HEAD CI has not yet completed. This does not replace the remaining source-specific concurrent policy/lifecycle stress matrix.
