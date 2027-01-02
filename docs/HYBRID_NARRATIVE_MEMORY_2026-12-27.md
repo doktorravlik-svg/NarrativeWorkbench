@@ -13,3 +13,7 @@ Compare FTS only, Blink only, Shimmer only, FTS+Blink, FTS+Shimmer, and all thre
 
 ## Integration gate
 Optional provider-neutral retriever; default FTS-only fallback. No network downloads during normal offline operation; install models explicitly. Pin artifact revisions and verify hashes. No model or embedding dependency on generation startup. Do not send private prose to remote services. No main merge or schema bump until benchmark, ACL and migration gates pass.
+
+## Layer semantics reconciliation — 2027-01-02
+
+The context layer contract is L1-L5: L1 working scene state; L2 POV-filtered events; L3 INIT and non-knowledge Canon state; L4 ACL-filtered Ledger knowledge/secret/clue and character-belief/rumor records; L5 accepted summary projections. Accepted writing drafts and scene notes are not L5 memory summaries. When they are pulled in as supplemental writing retrieval, they use the distinct W5 lane from the writing-context builder. The retriever now classifies Ledger by rec_type + epistemic_role (unclassified Ledger is rejected), excludes L3 Canon from supplemental retrieval, and labels accepted writing sources W5. See HYBRID_RETRIEVAL_RUNBOOK.md for the table and exact code/test mapping.
