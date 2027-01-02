@@ -208,7 +208,10 @@ def _semantic_channel(adapter, branch_uid: str, query: str, *, pov_char, partici
     docs = _approved_vector_documents(adapter, branch_uid, pov_char, participants)
     eligible = {(d["source_kind"], d["source_uid"]): (d["content_hash"], d["policy_digest"])
                 for d in docs}
-    index.sync(branch_uid, model_id, docs, provider)
+    # Bound provider work on interactive preview/generation requests. The
+    # complete eligible set is still supplied so stale unauthorized rows are
+    # pruned and the index can progressively fill on subsequent requests.
+    index.sync(branch_uid, model_id, docs, provider, max_encode=16)
     if not eligible:
         return [], {}
     query_vec = provider.encode([query])[0]
