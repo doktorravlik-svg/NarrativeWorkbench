@@ -1908,3 +1908,12 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 - [ ] Semantic four-group Inspector navigation, visual/keyboard acceptance and exact-HEAD CI remain open. This CSS slice does not claim the complete UI-2 objective.
 
 - [x] Added a source regression assertion for all five Inspector tab-to-panel and reciprocal ARIA relationships: `c7ae74e9381495b37eca352a2b705ee5109cc7d0`. This supplements the unique-ID assertion; it does not replace browser keyboard/screen-reader acceptance.
+
+## UI-2 semantic Inspector navigation — 2027-01-02
+
+- [x] Replace the flat five-button Inspector ribbon with four semantic groups: Scene, Materials, Checks, More.
+- [x] Keep the existing Scene, Agents, Candidates, Checks and Generate tab/controller IDs and panel targets; Agents and Candidates remain selectable under Materials.
+- [x] Derive group visibility and pressed state from the existing persisted `inspectorTab`; no second preference store.
+- [x] Scope arrow-key tab navigation to the visible sub-tab group.
+- [x] Add EN/RU/UK labels and source-level regression assertions.
+- [ ] Exact-HEAD test/CI, visual keyboard and accessibility acceptance remain pending; Navigator compacting is still partial.
