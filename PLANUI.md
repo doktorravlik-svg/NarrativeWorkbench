@@ -326,3 +326,4 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Added validated `navSections` to UIPrefs: current Navigator disclosure IDs are saved on native `toggle` (one delegated capture listener) and restored on load; malformed/unknown preference entries are filtered. This also persists the state of existing Quick Idea / Export / Import and Lore policy disclosures with stable IDs.
 - [x] Added Node behavioral round-trip/validation coverage (`tests/test_workspace_preferences.py`) and extended Playwright coverage to verify open state survives reload and keyboard Space persists collapse.
 - [~] Exact-HEAD backend and Playwright CI for UIPrefs persistence is pending.
+- [x] Promoted `tests/test_authoring_ui_js.py`, `tests/test_workspace_preferences.py` and `tests/test_ui_i18n.py` into the normal Adapter + Strict Contract CI path; they no longer depend on manual `workflow_dispatch` with `run_ui=true`. The separate Playwright suite remains in `ui-visual-e2e.yml`.
