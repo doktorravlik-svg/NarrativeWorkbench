@@ -378,3 +378,15 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 #navigatorPane #importPanel > summary.nav-collapsible-summary{min-height:32px}
 #navigatorPane #exportPanel[open] > summary.nav-collapsible-summary,
 #navigatorPane #importPanel[open] > summary.nav-collapsible-summary{margin-bottom:8px}
+
+
+/* Compact, viewport-safe object menu shared by Corkboard scene cards. */
+.nf-object-context-menu{
+  z-index:1200;display:flex;flex-direction:column;gap:4px;min-width:184px;max-width:min(240px,calc(100vw - 16px));
+  padding:6px;background:var(--panel-bg, #171b23);color:var(--text, #e7eaf0);
+  border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 28px rgba(0,0,0,.38);
+}
+.nf-object-context-menu [role="menuitem"]{width:100%;min-height:34px;text-align:left;justify-content:flex-start;white-space:normal}
+.nf-object-context-menu [role="menuitem"]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.scene-card[tabindex="0"]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:760px){.nf-object-context-menu{min-width:168px;padding:5px}}
