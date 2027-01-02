@@ -309,7 +309,8 @@ def handle_relationships_matrix_get(handler, adapter, query) -> None:
     handler._send(200, {"ok": True, "characters": characters, "matrix": matrix})
 
 def handle_tension_curve_get(handler, adapter, query) -> None:
-    # Phase 4: per-scene tension curve (read-only).
+    # Phase 4: per-scene tension curve (read-only). Fetch beats and states in
+    # bounded batches instead of issuing two SELECTs for every scene.
     branch_uid = (query.get("branch_uid") or [""])[0]
     book_uid = (query.get("book_uid") or [""])[0] or None
     if not branch_uid:
@@ -317,34 +318,48 @@ def handle_tension_curve_get(handler, adapter, query) -> None:
     hierarchy = adapter.get_writing_hierarchy(branch_uid) or {}
     scenes = hierarchy.get("scenes", []) or []
     if book_uid:
-        # Scene rows are joined to chapters, and chapters carry
-        # book_uid — scenes themselves have no book_uid field.
-        book_chapters = {c.get("chapter_uid") for c in (hierarchy.get("chapters") or []) if c.get("book_uid") == book_uid}
-        scenes = [s for s in scenes if s.get("chapter_uid") in book_chapters]
-    curve = []
-    for s in scenes:
-        scene_uid = s.get("scene_uid")
+        book_chapters = {chapter.get("chapter_uid") for chapter in (hierarchy.get("chapters") or [])
+                         if chapter.get("book_uid") == book_uid}
+        scenes = [scene for scene in scenes if scene.get("chapter_uid") in book_chapters]
+
+    scene_uids = sorted({str(scene.get("scene_uid")) for scene in scenes if scene.get("scene_uid")})
+    beats_by_scene = {}
+    states_by_scene = {}
+    for offset in range(0, len(scene_uids), 400):
+        batch = scene_uids[offset:offset + 400]
+        placeholders = ",".join("?" for _ in batch)
         beats = adapter.db.query(
-            "SELECT * FROM writing_scene_beats WHERE branch_uid=? AND scene_uid=? "
-            "AND lifecycle_state='active' ORDER BY beat_order, beat_uid",
-            (branch_uid, scene_uid))
-        state = adapter.db.query(
-            "SELECT * FROM writing_object_state WHERE branch_uid=? AND object_type='scene' "
-            "AND object_uid=? AND lifecycle_state='active'",
-            (branch_uid, scene_uid))
+            "SELECT * FROM writing_scene_beats WHERE branch_uid=? "
+            "AND scene_uid IN (" + placeholders + ") AND lifecycle_state='active' "
+            "ORDER BY scene_uid, beat_order, beat_uid",
+            (branch_uid, *batch))
+        states = adapter.db.query(
+            "SELECT * FROM writing_object_state WHERE branch_uid=? "
+            "AND object_type='scene' AND object_uid IN (" + placeholders + ") "
+            "AND lifecycle_state='active'",
+            (branch_uid, *batch))
+        for beat in beats:
+            beats_by_scene.setdefault(beat.get("scene_uid"), []).append(beat)
+        for state in states:
+            states_by_scene[state.get("object_uid")] = state
+
+    curve = []
+    for scene in scenes:
+        scene_uid = scene.get("scene_uid")
+        beats = beats_by_scene.get(scene_uid, [])
+        state = states_by_scene.get(scene_uid)
         tension = 0
         for beat in beats:
-            bt = (beat.get("beat_type") or "").lower()
-            if bt in ("rising_tension", "climax", "conflict", "turn"):
+            beat_type = (beat.get("beat_type") or "").lower()
+            if beat_type in ("rising_tension", "climax", "conflict", "turn"):
                 tension += 1
             if beat.get("status") == "completed":
                 tension += 1
-        st = state[0] if state else None
         curve.append({
-            "scene_uid": scene_uid, "chapter_uid": s.get("chapter_uid"),
-            "scene_number": s.get("scene_number"), "title": s.get("title") or "",
-            "story_time": s.get("story_time_anchor"),
-            "tension": tension, "status": (st.get("status") if st else None),
+            "scene_uid": scene_uid, "chapter_uid": scene.get("chapter_uid"),
+            "scene_number": scene.get("scene_number"), "title": scene.get("title") or "",
+            "story_time": scene.get("story_time_anchor"),
+            "tension": tension, "status": (state.get("status") if state else None),
             "beat_count": len(beats),
         })
     handler._send(200, {"ok": True, "curve": curve})
