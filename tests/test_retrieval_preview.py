@@ -8,7 +8,9 @@ from urllib.request import Request, urlopen
 
 from novelforge_adapter import Adapter
 from novelforge_adapter.placement_backfill import initialize_branch_placements
-from novelforge_runtime.retrieval_orchestrator import (\n    preview_retrieval, build_generation_retrieval_context, _approved_vector_documents,\n)
+from novelforge_runtime.retrieval_orchestrator import (
+    preview_retrieval, build_generation_retrieval_context, _approved_vector_documents,
+)
 from novelforge_runtime.web import create_server
 
 REGISTRY = {"default_scope_policy": "quarantine", "dynamic_path_rules": [], "fields": {}}
