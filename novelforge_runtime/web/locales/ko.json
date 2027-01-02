@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "브랜치 또는 항목이 변경되었습니다. 이동 대화상자를 다시 여세요."
     },
     "nodeName": "이름",
     "branchVersion": "버전 {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "영향받는 장: {count}",
       "unchangedArchived": "이미 보관된 항목은 변경되지 않음: {count}",
       "conflictRefresh": "미리보기 이후 원고가 변경되었습니다. 영향 미리보기를 새로 고칩니다. 편집기 텍스트는 그대로 유지됩니다."
+    },
+    "objectActions": "원고 항목 작업",
+    "context": {
+      "open": "열기 / 선택",
+      "stale": "브랜치 또는 항목이 변경되었습니다. 메뉴를 다시 여세요."
     }
   },
   "inspector": {
