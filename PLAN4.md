@@ -326,3 +326,12 @@ This checkpoint records a source-level audit of the current work branch. It does
 ### Correction — main Context Builder source audit (2027-01-02)
 
 The earlier checkpoint's statement that the main L1–L5 builder had not yet been confirmed is superseded by the source inspection above. The five core layers are present in `ContextMixin`; the remaining work is not to invent another memory manager or replace this builder, but to finish provenance, lifecycle, ACL, revision and Source Map acceptance coverage. W5 remains supplemental accepted-writing retrieval; L6 remains the separate SillyTavern World Info exchange layer.
+
+
+### Safe Runner fail-closed correction — 2027-01-02
+
+- [x] Source audit traced the UI `settingsRunDispatch` action to `POST /api/memory-queue/run` and found the legacy handler created random leases directly without invoking any worker. This was a false-success/stranded-lease path, not production dispatch.
+- [x] Changed `handle_memory_queue_run_post` to return HTTP 503 with `dispatch_available=false` and no queue mutation until a real worker dispatcher is connected.
+- [x] Added `test_manual_queue_run_fails_closed_without_stranding_a_fake_lease` to assert pending status, lease fields and attempt count remain unchanged.
+- [ ] Exact-HEAD Adapter/Windows/UI CI for this correction is pending. Do not call the production dispatcher complete; the UI should surface the unavailable state until the actual dispatcher is implemented.
+- [ ] Next implementation must use canonical Adapter claim → run_chapter_synopsis → heartbeat → completion/quarantine protocol, with bounded scheduler lifecycle and Safe Runner process controls. Never mint lease tokens in the HTTP handler.
