@@ -1191,6 +1191,7 @@ if (state.writingView === "plotgrid" && typeof loadPlotGrid === "function") awai
     moveInFlight = true;
     try {
       const expected = await moveExpectedVersion();
+      if (state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch || !moveLoc(objectType, objectUid)) return false;
       const res = await api("/api/writing/save", {
         branch_uid: branchSnapshot, target_type: objectType, target_uid: objectUid,
         expected_version: expected, action: "move",
