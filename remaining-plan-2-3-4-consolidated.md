@@ -895,3 +895,23 @@ Still open:
 - [ ] Module-context injection remains BLOCKED by the advisory-only design decision in `docs/MODULE_CONTEXT_INJECTION_DESIGN.md`; do not conflate it with Hybrid Memory retrieval or treat the runtime call as approved.
 
 **Benchmark distinction:** `p2_report_20270102_101808.json` is a 32-document synthetic Adapter morphology/short-query run with 13 result records. It tests Lane A morphology and Lane B short/CJK literal fallback; it is not a Hybrid Memory vector/RRF benchmark and does not close any Hybrid Memory production gate. Full measurements and limitations are in `docs/HYBRID_RETRIEVAL_RUNBOOK.md`.
+
+## Detailed decision rationale and compatibility reconciliation — 2027-01-02
+
+### Hybrid Memory: why the current boundaries were chosen
+
+These decisions are intentional constraints, not unfinished shortcuts to remove casually:
+
+1. SQLite remains the source of truth; the vector sidecar is disposable. The sidecar stores normalized vectors and content/policy hashes, never manuscript text. This avoids a second authoritative copy, schema migration and stale-text leakage. Rebuild is preferable to trying to make a derived index authoritative.
+2. FTS/lexical remains the default; auto does not load a model. Model startup, disk footprint, optional dependencies and machine-specific quality/performance must not silently affect ordinary writing or offline startup. Semantic/Hybrid is explicit opt-in and degrades visibly to lexical when unavailable.
+3. Authorization precedes candidate limits, not merely a post-filter. ACL, POV, lifecycle and Source Policy constrain eligible rows before retrieval top-K; the final generation boundary must re-read canonical text and revalidate policy/ACL/revision in one current snapshot. RRF or an opaque vector UID is ranking metadata, never permission.
+4. L1-L3 remain structural; only L4/L5 are retrieval candidates. L1 working scene state, L2 POV-filtered event log and L3 INIT/Canon cards already have deterministic context semantics. Vectorizing them would duplicate structural context, create ranking ambiguity and risk weakening ordering/authority. L4 Ledger facts and L5 accepted writing sources are the bounded semantic retrieval surface.
+5. No automatic policy classification. Retrieval cannot infer or broaden visibility. Existing explicit Source Policy and ACL remain mandatory, including for pinned/high-priority facts; priority only applies after authorization.
+6. No default promotion based on the existing benchmark. The 11/12-query and 28-query Estaran corpora are synthetic smoke/acceptance fixtures, not representative manuscript distributions. The 2027-01-02 P2 morphology report is a different benchmark and does not measure vector/RRF. Promotion requires repeated same-corpus comparisons, realistic multilingual data, hard negatives, p50/p95, memory/index/rebuild costs, race tests and zero leakage.
+7. Module-context injection is a separate decision. module_policy was explicitly kept advisory-only. It must not be treated as approved merely because Hybrid Memory has an opt-in generation call path; see docs/MODULE_CONTEXT_INJECTION_DESIGN.md.
+
+### SillyTavern 1.20.2 compatibility
+
+- Existing implementation already had a 1.20.2-specific patch pinned to upstream ee4bd4fd7bcafc58e35bbad0df2af8b8498859e4, with CI apply/reverse and syntax checks. The upstream audit found no changes to the seven patched host files between 1.20.1 and 1.20.2.
+- The 1.20.1 native-loader/provider-wire smoke did not by itself prove 1.20.2 runtime compatibility. A separate native-loader/provider-wire job has now been added to .github/workflows/adapter-tests.yml, pinned to the exact 1.20.2 SHA and using the 1.20.2 patch.
+- Status: workflow committed on 2027-01-02; await exact-HEAD Actions result. Do not mark runtime acceptance complete until the new job passes. Browser-driven extension propagation and real local KoboldCPP remain independent acceptance gates.
