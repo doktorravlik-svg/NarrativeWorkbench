@@ -355,3 +355,20 @@ button.icon-btn,.icon-btn,#toggleNavigator,#toggleInspector,#nfShortcutsBtn,
 @media(prefers-reduced-motion:reduce){
   #inspectorPane .inspector-tabs button{scroll-behavior:auto}
 }
+
+
+/* Long-form Navigator tools start collapsed; native details keeps all controls
+   mounted and preserves their IDs/listeners while reclaiming pane height. */
+#navigatorPane .nav-collapsible{min-width:0}
+#navigatorPane .nav-collapsible > summary.nav-collapsible-summary{
+  display:flex;align-items:center;gap:8px;min-width:0;
+  padding:2px 0;cursor:pointer;list-style-position:inside;
+}
+#navigatorPane .nav-collapsible > summary.nav-collapsible-summary > span:first-child{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;
+}
+#navigatorPane .nav-collapsible > summary.nav-collapsible-summary .pill{margin-left:auto;flex:none}
+#navigatorPane .nav-collapsible[open] > summary.nav-collapsible-summary{margin-bottom:8px}
+#navigatorPane .nav-collapsible > summary.nav-collapsible-summary:focus-visible{
+  outline:2px solid var(--accent);outline-offset:3px;border-radius:4px;
+}
