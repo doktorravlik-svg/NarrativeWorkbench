@@ -366,3 +366,6 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Moved the audit click delegation to the document capture phase and resolve the current `#navPanelLore` at click time. This survives replacement of either the action button or its containing panel subtree while rejecting unrelated elements with the same selector outside Lore.
 - [x] Retained the Playwright button-node replacement scenario and report-content assertions; no test was weakened and no audit algorithm/data semantics changed.
 - [ ] Rerun visual E2E and backend/source CI on this exact source SHA. UI acceptance remains blocked until the dormant-entity report assertion passes.
+
+
+- [~] Follow-up after document-capture attempt: the exact-HEAD run still left the initial placeholder unchanged. The delegated listener was therefore moved one level earlier to `window` capture, without the panel-containment guard (the action ID is globally unique and required by Feature Registry). This is a diagnostic hardening step; verify via Playwright before accepting. If still failing, next instrument feature-bind execution and event arrival separately instead of further changing propagation strategy.
