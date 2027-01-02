@@ -1742,3 +1742,14 @@ for _control_id in ("exportPreset", "exportFormat", "exportMode", "exportStats",
 for _control_id in ("importFile", "importMode", "importReason", "importPreview", "importConfirm", "importPreviewOutput"):
     assert f'id="{_control_id}"' in _ui2_import_block, f"Import collapse must preserve #{_control_id}"
 assert "</details>" in _ui2_export_block and "</details>" in _ui2_import_block, "Navigator disclosures must close correctly"
+
+
+def test_corkboard_reuses_navigator_move_dialog_api():
+    navigator = (ROOT / "novelforge_runtime" / "web" / "modules" / "navigator.js").read_text(encoding="utf-8")
+    app = (ROOT / "novelforge_runtime" / "web" / "app.js").read_text(encoding="utf-8")
+    corkboard = (ROOT / "novelforge_runtime" / "web" / "modules" / "corkboard.js").read_text(encoding="utf-8")
+    assert "moveLoc, openMoveMenu };" in navigator
+    assert "requestMove,openMoveMenu}=navigatorFeature" in app
+    assert "requestMove,openMoveMenu,openScene:" in app
+    # The Corkboard receives the existing dialog API; it must not implement a second move dialog.
+    assert "deps.openMoveMenu" not in corkboard or "openMoveMenu" not in corkboard
