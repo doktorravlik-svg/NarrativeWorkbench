@@ -276,3 +276,47 @@ The source-level audit corrected an actual namespace mismatch: ContextMixin L5 m
 - [~] Earlier exact-HEAD CI exposed stale UI assertions and the Lore async render race. The latest backend and visual runs after the Lore fixture and Help corrections are pending; do not mark this package CI-green until both complete.
 - [x] Pinned SillyTavern 1.20.1 and 1.20.2 native-loader/provider-wire jobs passed on the preceding UI source run; latest exact-HEAD runs are still pending. Local installed SillyTavern + KoboldCPP operator acceptance remains separate.
 - [ ] Remaining browser acceptance: Lore Audit dormant-entity output, responsive/focus/contrast, keyboard-only, locale switching and local Windows acceptance.
+
+## Hybrid Memory / WAL Recovery / Safe Runner — continuation audit (2027-01-02)
+
+This checkpoint records a source-level audit of the current work branch. It does not promote partial implementation to production-ready status. The historical consolidated plan path `docs/remaining-plan-2-3-4-consolidated.md` is not present at that path on this branch; the active status register is PLAN4.md, while PLAN3.md and the historical adapter specification remain traceability sources.
+
+### Hybrid Memory
+
+- [x] Confirmed the generation retrieval integration is opt-in and defaults to `off` in `novelforge_runtime/retrieval_orchestrator.py::resolve_retrieval_settings`; no unexpected embedding/model load in Auto (Auto remains lexical).
+- [x] Confirmed supplemental retrieval distinguishes deterministic L3 Canon from ACL-filtered L4 knowledge and W5 accepted-writing retrieval. Vector index is not an authorization authority; it stores hashes/vectors and canonical text is re-read.
+- [x] Confirmed final generation materialization checks the preview branch state version in a fresh SQLite read snapshot, re-reads Ledger/writing sources, reapplies ACL/Source Policy and lifecycle/accepted-pointer checks, and fails closed on stale or unavailable sources.
+- [x] Confirmed RP-like generation forces strict POV in the retrieval builder.
+- [~] This is a supplemental retrieval path, not proof that the main structured Context Builder restores every required L1–L5 layer. The existing contract remains: L1 tracker_scene/scene state; L2 ordered POV-relevant [EVENT] history; L3 INIT/Canon state; L4 ACL-filtered knowledge/secrets/clues; L5 summaries. W5 is supplemental accepted-writing retrieval and must not be relabelled as L5.
+- [ ] Complete the main Context Builder audit against all five levels and source provenance/revision rules; add explicit missing/inactive/tombstoned and branch/POV tests for each layer.
+- [ ] Add second-connection races for branch revision, Ledger lifecycle/assertion/ACL, writing source revision, accepted pointer, parent lifecycle and source-policy changes between preview and final materialization.
+- [ ] Add chapter/freeform accepted-pointer and every supported source-kind coverage; inspect Source Map inclusion/exclusion without protected-text leakage.
+- [ ] Run repeatable same-corpus local vector quality/latency/memory benchmark and local model acceptance. Keep semantic/vector retrieval opt-in until those gates pass.
+- [ ] Keep retrieval generation integration experimental/opt-in until exact-HEAD CI covers the complete matrix. No broad L1–L5 completion claim.
+
+### WAL / startup recovery
+
+- [x] PLAN3 historical evidence records process-exit and SQLite kill/reopen coverage, prepared/apply replay, idempotent recovery and two recovery-process serialization in the exact run #8747 baseline (2027-01-01).
+- [~] PLAN4 current status remains DONE / recheck on HEAD for the covered WAL process-kill matrix; this does not automatically cover every staged-record shape, all commit/ack windows, multi-record partial replay, changed source versions or every platform/filesystem.
+- [ ] Re-run the focused crash/recovery tests and Windows cross-process storage suite on the current final code SHA after the present branch changes.
+- [ ] Preserve fail-closed behavior for malformed/incomplete staged records, missing branch/version, mismatched pre-image, changed source version and ambiguous lock ownership; never convert unknown state into automatic rollback or replay.
+- [ ] Verify recovery is idempotent after repeated restart and that integrity_check, foreign_key_check, branch version and subsequent writes remain correct after every injected crash point.
+- [x] Preserve the operator-only World Info policy-lock recovery boundary: exact device/inode/nonce, same-host definitely-dead PID and exclusive recovery coordination; no age-only or automatic stale-lock reclamation.
+- [ ] Keep interrupted `.recovery` coordination files an explicit operator-resolution case; do not silently reclaim them.
+
+### Synopsis Dispatcher / Safe Runner
+
+- [x] Confirmed `novelforge_adapter/chapter_synopsis_worker.py` processes an already-claimed task only; it validates the exact input snapshot hash/size before transport, heartbeats the lease, and relies on completion-time source/pin fencing. It does not start a scheduler.
+- [x] Confirmed `NovelForgeRuntime.run_claimed_chapter_synopsis` is an explicit call-through, not a continuous background dispatcher. Observer telemetry is non-authoritative and must not alter lease/completion semantics.
+- [~] Worker transport, provider pinning, stale-source fencing, retry/quarantine and lease-race tests are implemented according to the prior PLAN4 evidence. Continuous production auto-dispatch remains PARTIAL and must stay distinct from deterministic chapter rollup.
+- [ ] Trace the actual UI runner and HTTP dispatch route to the worker; verify that the route cannot bypass claim/lease/token/pin validation or call the provider with an unclaimed task.
+- [ ] Define and test Safe Runner controls at the process boundary: explicit enablement, allowlisted executable/provider, bounded timeout, bounded input/output, no shell interpolation, isolated working directory, environment/secret redaction, cancellation, process-tree termination and durable result fencing.
+- [ ] Add scheduler lifecycle tests: disabled by default, single active dispatcher per database, bounded polling/backoff, graceful shutdown, restart recovery, lease expiry, cancellation, duplicate trigger and concurrent workers.
+- [ ] Prove that Safe Runner cannot mutate Canon directly; only validated worker output may enter the existing Proposal/outbox completion transaction. Deterministic rollup remains model-free.
+- [ ] Live LM Studio/KoboldCPP provider smoke and user-local Windows acceptance remain separate operator gates. CI mock transport is not evidence of a live model run.
+
+### Exact verification boundary
+
+- Backend Adapter, Windows cross-process storage and pinned SillyTavern 1.20.1/1.20.2 smoke passed in Actions runs 53288599050 and 53288605024 on the preceding code revisions recorded in the continuation. The visual E2E run 53288594714 failed in Lore Audit; therefore no full UI acceptance is claimed.
+- [ ] Re-run the full relevant CI matrix on the final SHA after any code changes. Do not reuse older green runs as evidence for newer code.
+- [ ] User-local Windows / installed SillyTavern / live KoboldCPP checks remain NOT RUN from this environment.
