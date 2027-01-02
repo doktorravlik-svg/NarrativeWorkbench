@@ -87,6 +87,9 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
         theme: document.documentElement.dataset.theme || "obsidian",
         tab: state.inspectorTab,
         navTab: state.navTab,
+        navSections: Object.fromEntries(
+          [...document.querySelectorAll("#navigatorPane details[id]")].map(el => [el.id, el.open === true])
+        ),
         navWidth: state.navWidth,
         inspectorWidth: state.inspectorWidth,
         widthsCustomized: state.widthsCustomized === true,
@@ -138,6 +141,13 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
       document.querySelectorAll("[data-inspector-panel]").forEach(x => { const el = /** @type {HTMLElement} */ (x); const a = el.dataset.inspectorPanel === p.tab; el.classList.toggle("active", a); el.hidden = !a; });
       syncInspectorNavigation(p.tab);
     }
+    // Restore only stable, mounted Navigator disclosure IDs. Unknown or
+    // malformed preference keys never become selectors or DOM mutations.
+    document.querySelectorAll("#navigatorPane details[id]").forEach(el => {
+      if (Object.prototype.hasOwnProperty.call(p.navSections || {}, el.id)) {
+        el.open = p.navSections[el.id] === true;
+      }
+    });
     // Left-pane (Navigator) tab without triggering saveUIPrefs.
     applyNavTab(["manuscript", "lore"].includes(p.navTab) ? p.navTab : "manuscript");
   }
@@ -189,7 +199,20 @@ export function createWorkspaceFeature({ $, state, uiKey, readUIPreferences, wri
     saveUIPrefs();
   }
 
+  let navDisclosurePersistenceBound = false;
+
   function bind() {
+    if (!navDisclosurePersistenceBound) {
+      const nav = $("navigatorPane");
+      if (nav) {
+        // The native toggle event does not bubble; capture observes every
+        // disclosure without installing one handler per details element.
+        nav.addEventListener("toggle", event => {
+          if (event.target?.matches?.("details[id]")) saveUIPrefs();
+        }, true);
+        navDisclosurePersistenceBound = true;
+      }
+    }
     wireResize("navResize", "nav");
     wireResize("inspectorResize", "inspector");
     window.addEventListener("resize", () => {
