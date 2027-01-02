@@ -1940,3 +1940,10 @@ Run #8747 on code SHA 8929ea611e0bbedab71b7299166908a9df96c728 passed all three 
 
 - [x] Expanded generic Feature Registry tests for safe disable/re-enable idempotence and cleanup failure reporting.
 - [ ] Per-feature destroy/rebind and real DOM listener duplication audit remains open; generic registry tests do not close UI-3.
+
+## UI-2 Export / Import Navigator compaction — 2027-01-02
+
+- [x] Compile/Export and Import manuscript converted to collapsed-by-default native disclosure sections.
+- [x] Preserve existing panel IDs and workflow control IDs; nested Export Readiness remains within Export.
+- [x] Add source-level control-preservation assertions.
+- [ ] Browser visual/keyboard acceptance remains pending; no claim of runtime UI acceptance.
