@@ -1443,6 +1443,29 @@ class NovelForgeVisualE2E(unittest.TestCase):
         finally:
             page.close()
 
+    def test_navigator_freeform_documents_disclosure_preserves_controls(self):
+        page = self.browser.new_page(viewport={"width": 1280, "height": 800})
+        try:
+            page.goto(self.base + "/", wait_until="networkidle")
+            panel = page.locator("#documentsPanel")
+            self.assertEqual(panel.count(), 1)
+            self.assertFalse(panel.evaluate("(el) => el.open"),
+                             "Freeform documents should not expand the left pane by default")
+            for selector in ("#documents", "#refreshDocs", "#newDocument", "#createDocument"):
+                self.assertEqual(page.locator(selector).count(), 1,
+                                 f"Compaction must preserve the original controller target {selector}")
+            page.locator("#documentsPanel > summary").click()
+            self.assertTrue(panel.evaluate("(el) => el.open"))
+            self.assertTrue(page.locator("#documents").is_visible())
+            self.assertTrue(page.locator("#createDocument").is_visible())
+            page.keyboard.press("Escape")
+            # Escape is not the disclosure toggle; verify keyboard activation.
+            page.locator("#documentsPanel > summary").focus()
+            page.keyboard.press("Space")
+            self.assertFalse(panel.evaluate("(el) => el.open"))
+        finally:
+            page.close()
+
     def test_responsive_layout_and_key_controls(self):
         report = {
             "base_url": self.base,
