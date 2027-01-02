@@ -958,3 +958,10 @@ Detailed execution ledger is `PLANUI.md`; this section records only the cross-pl
 
 UI visual E2E is no longer manual-only: `.github/workflows/ui-visual-e2e.yml` now runs on pushes to the active implementation branch while retaining manual dispatch. First run `53278994626` is queued at `ae67c4bde8a39876b9273c3f3f714af9d35cd587`; visual acceptance remains pending until completion. Backend contract and browser visual workflows remain separate evidence gates.
 - [x] Added a Playwright regression for the collapsed Freeform documents disclosure, preserved IDs, visible controls after expansion and keyboard Space collapse. Its execution remains pending in the next visual E2E run.
+
+### Hybrid final materialization regression expansion — 2027-01-02
+
+- [x] Added chapter accepted-pointer revocation after preview.
+- [x] Added freeform accepted-pointer revocation after preview.
+- [x] Added a real second SQLite connection that advances the branch revision after preview; generation must drop all candidates as `stale_branch_revision`.
+- [ ] Exact-HEAD adapter CI for these tests is pending. Broader multi-connection source-policy and lifecycle stress coverage remains open.
