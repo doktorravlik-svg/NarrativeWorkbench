@@ -364,3 +364,33 @@ The earlier checkpoint's statement that the main L1–L5 builder had not yet bee
 - [x] Added source contract assertions and `test_runner_status_reports_no_worker_and_includes_chapter_synopsis_tasks` to `tests/test_adapter_0127_summary_queue.py`.
 - [ ] Exact-HEAD CI and browser visual verification: NOT RUN. This UI correction does not implement the production dispatcher.
 - [ ] Production scheduler, process-boundary Safe Runner, bounded lifecycle and live provider acceptance remain open.
+
+
+### Runtime audit report reconciliation and implementation batch — 2027-01-02
+
+The supplied 59-module audit was checked against the current branch source rather than accepted as an unverified patch list. Several findings were current and are now fixed; some were stale or overstated and are explicitly not treated as defects.
+
+**Implemented in this batch (code and regression coverage added; exact-HEAD execution still pending):**
+
+- [x] core_prompt.py: use nested safe defaults for module-level and prompt-order enabled fields. The previous eager default evaluation could raise KeyError.
+- [x] presets_sillytavern.py: pass name_override into build_clean_import; explicit user name now wins for foreign clean imports. Added an assertion to the clean-import test.
+- [x] Draft review/reject/accept optimistic concurrency: /api/drafts now returns a stable state_version only when the branch version is unchanged across the listing read; the editor sends that snapshot as required expected_version; the action handler rejects missing/invalid versions and passes the client version to Adapter. Manual-save response returns the post-write version for save-and-accept. Added HTTP regression coverage for missing and stale versions.
+- [x] file_lock.py: replace the process-wide lock held across all lock waits/critical sections with per-canonical-path re-entrant locks. Added a concurrency regression proving unrelated paths can proceed independently.
+- [x] web_export_backup.py: stream verified backup snapshots in 64 KiB chunks with an exact Content-Length; the complete DB is no longer read into one RAM buffer. Added an integration-source regression.
+- [x] runtime.py: extract sampling/reasoning dialect preparation into NovelForgeRuntime.prepare_profile(). generate() uses the shared method; LLM Canon Extract, inline rewrite and provider probe now use it too. Agent Role already routes through runtime.generate() and did not need a duplicate implementation. Added tests for strict API reasoning, template kwargs, slash-think and tag-think.
+- [x] Canon Extract and inline rewrite now encode manuscript source text as a JSON string in the user message instead of embedding it inside static XML-like closing tags.
+- [x] mention_projection.py: branch changes during the read projection now raise Adapter VersionConflict (HTTP 409 mapping) rather than generic RuntimeError (HTTP 500). Added a race regression.
+
+**Audit findings not accepted as written:**
+
+- [x] Hybrid retrieval source_revision mismatch was not reproduced on this branch. Adapter.search_narrative() does not emit source_revision in inspected result rows; lexical refs therefore fall back to state_version, matching the vector channel's branch-version ref. No speculative change was made to the revision contract. Keep a targeted hybrid duplicate/fusion regression as a guard.
+- [x] Agent Role is not one of the raw-profile bypasses: AgentRoleRunner.run() invokes writer_runtime.generate(). The direct bypasses were Canon Extract, inline rewrite and provider probe; those now call the shared preparation method.
+- [x] WebJobs.request_cancel_all() already sets each active Canon Extract and rewrite job's cancel_event; their direct provider calls receive that event. Adding runtime.cancel_generation() for those UIDs would not replace this provider cancellation contract.
+- [~] MCP IPv6-mapped address handling needs a narrow validation test. The current default loopback-only check rejects mapped IPv4 loopback rather than allowing it; --allow-remote-api intentionally opts out of the loopback restriction. Do not describe this as a demonstrated remote bypass without a separate network-policy contract.
+- [ ] Continue verifying medium/low items individually: continuity preview N+1 reads, tension-curve query shape, vector batch scoring, atomic preset save/delete, runtime observer auto-repair result state, XML 1.0 cleanup in PDF export, genre suggestion map (if present in current source), and server-store lazy initialization.
+
+**Verification boundary**
+
+- [ ] Run focused regressions (tests.test_presets, tests.test_file_lock, tests.test_standalone_web, tests.test_phase6_backup_ui, tests.test_runtime_profiles, tests.test_mention_projection_contract, tests.test_canon_extract, tests.test_phase7_rewrite) on this exact branch head.
+- [ ] Run the full backend/Adapter/Windows and browser UI CI matrix on the resulting SHA. No local test or CI pass is claimed in this entry.
+- [ ] After CI, inspect action logs and fix failures in the same grouped batch before marking these items verified.
