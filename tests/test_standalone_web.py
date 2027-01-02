@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from novelforge_runtime.web import create_server
+from novelforge_runtime.web_maintenance import handle_memory_queue_replay_post
 from novelforge_runtime.diagnostics import RuntimeDiagnostics
 from novelforge_adapter.common import SQLiteStore, NotFoundError, VersionConflict
 
@@ -31,6 +32,12 @@ class _Adapter:
         self.scene_split_calls = []
         self.scene_merge_calls = []
         self.project_metadata_calls = []
+        self.memory_replay_calls = []
+
+    def replay_quarantined_memory_task(self, task_uid, actor="admin"):
+        self.memory_replay_calls.append({"task_uid": task_uid, "actor": actor})
+        return {"created": True, "task_uid": "replay-1",
+                "replay_of_task_uid": task_uid, "status": "pending"}
 
     def get_chapter_synopsis_dispatch(self):
         return dict(self.chapter_synopsis_dispatch)
@@ -385,6 +392,18 @@ class AuthoringWebTests(unittest.TestCase):
         self.assertEqual(len(created), 1)
         self.assertEqual(len(results), 8)
         self.assertTrue(all(item is created[0] for item in results))
+
+    def test_memory_queue_replay_uses_canonical_adapter_generation(self):
+        status, result = self.request("/api/memory-queue/replay", {
+            "branch_uid": "b1", "task_uid": "quarantined-1",
+            "reason": "provider was corrected", "actor": "author-ui"})
+        self.assertEqual(status, 201)
+        self.assertEqual(result["task_uid"], "replay-1")
+        self.assertEqual(result["replay_of_task_uid"], "quarantined-1")
+        self.assertEqual(result["status"], "pending")
+        self.assertFalse(result["reason_recorded"])
+        self.assertEqual(self.adapter.memory_replay_calls, [
+            {"task_uid": "quarantined-1", "actor": "author-ui"}])
 
     def test_chapter_synopsis_dispatch_setting_is_explicit_and_readable(self):
         status, payload = self.request("/api/settings/chapter-synopsis")
