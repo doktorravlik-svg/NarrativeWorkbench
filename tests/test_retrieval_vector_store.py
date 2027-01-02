@@ -154,6 +154,28 @@ class VectorChannelTests(unittest.TestCase):
         self.assertEqual(r["effective_mode"], "lexical_degraded")
         self.assertTrue(r["results"])
 
+    def test_search_batches_valid_vectors_into_one_matrix(self):
+        import numpy as np
+        from unittest.mock import patch
+        provider = FakeProvider()
+        docs = [
+            {"source_kind": "ledger", "source_uid": "a", "layer": "L4",
+             "text": "lantern fog", "content_hash": "hash-a", "policy_digest": "policy-a"},
+            {"source_kind": "ledger", "source_uid": "b", "layer": "L4",
+             "text": "silver key", "content_hash": "hash-b", "policy_digest": "policy-b"},
+        ]
+        self.index.sync("b1", provider.model_id, docs, provider)
+        eligible = {
+            ("ledger", "a"): ("hash-a", "policy-a"),
+            ("ledger", "b"): ("hash-b", "policy-b"),
+        }
+        with patch("numpy.vstack", wraps=np.vstack) as stack:
+            hits = self.index.search("b1", provider.model_id,
+                provider.encode(["lantern fog"])[0], eligible=eligible, limit=5)
+        self.assertEqual(len(hits), 2)
+        self.assertEqual(hits[0]["source_uid"], "a")
+        self.assertEqual(stack.call_count, 1)
+
     def test_search_rejects_tampered_content_hash(self):
         preview_retrieval(
             self.a, branch_uid="b1", query="lantern fog", mode="semantic",
