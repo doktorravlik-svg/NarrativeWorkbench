@@ -46,17 +46,36 @@ def handle_backup_download_get(handler, adapter) -> None:
     os.close(fd)
     try:
         _create_db_backup(db_file, tmp_path)
-        with open(tmp_path, "rb") as stream:
-            payload = stream.read()
+        size = os.path.getsize(tmp_path)
+        disposition = ("attachment; filename=\"" + filename + "\"; "
+                       "filename*=UTF-8''" + quote(filename))
+        # Send the verified snapshot in bounded chunks. Do not materialize a
+        # potentially multi-gigabyte SQLite database in the HTTP process RAM.
+        try:
+            handler.send_response(200)
+            handler.send_header("Content-Type", "application/octet-stream")
+            handler.send_header("Content-Length", str(size))
+            handler.send_header("Cache-Control", "no-store")
+            handler.send_header("X-Content-Type-Options", "nosniff")
+            handler.send_header("Referrer-Policy", "no-referrer")
+            handler.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:")
+            handler.send_header("Content-Disposition", disposition)
+            handler.end_headers()
+            with open(tmp_path, "rb") as stream:
+                while True:
+                    chunk = stream.read(64 * 1024)
+                    if not chunk:
+                        break
+                    handler.wfile.write(chunk)
+        except ConnectionError:
+            # A client may close the download; the temporary snapshot is
+            # still removed by the finally block below.
+            pass
     finally:
         try:
             os.unlink(tmp_path)
         except OSError:
             pass
-    disposition = ("attachment; filename=\"" + filename + "\"; "
-                   "filename*=UTF-8''" + quote(filename))
-    handler._send(200, payload, "application/octet-stream",
-                  headers={"Content-Disposition": disposition})
 
 
 def handle_export_post(handler, adapter, data) -> None:
