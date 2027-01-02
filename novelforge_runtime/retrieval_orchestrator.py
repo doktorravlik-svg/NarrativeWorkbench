@@ -1,8 +1,8 @@
-"""Production retrieval orchestrator (preview slice, read-only).
+"""Retrieval orchestration for read-only preview and opt-in generation.
 
-Wraps existing FTS/literal search channels and fuses them via the existing
-fail-closed retrieval boundary. It is a dry-run preview: it does not inject
-into generation and does not mutate state.
+Preview ranks bounded candidates. The generation path re-reads canonical
+sources and revalidates branch revision, lifecycle, Source Policy and ACL in
+one fresh SQLite snapshot before prompt assembly. No state is mutated.
 """
 from __future__ import annotations
 
