@@ -1786,3 +1786,26 @@ def test_navigator_object_context_menu_reuses_existing_guarded_commands():
     assert 'event.key === "ContextMenu"' in source and 'event.key === "F10"' in source
     assert 'document.removeEventListener("pointerdown", onPointer, true)' in source
     assert 'state.branch !== branchSnapshot || state.navigationEpoch !== navigationEpoch' in source
+
+
+def test_navigator_context_menu_labels_are_localized_in_all_ui_locales():
+    english = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"))
+    expected = {
+        "objectActions": english.get("navigator", {}).get("objectActions"),
+        "open": english.get("navigator", {}).get("context", {}).get("open"),
+        "stale": english.get("navigator", {}).get("context", {}).get("stale"),
+        "moveStale": english.get("navigator", {}).get("move", {}).get("stale"),
+    }
+    assert all(str(value or "").strip() for value in expected.values()), "English Navigator context-menu labels must be defined"
+    for lang in ("en", "ru", "uk", "de", "fr", "ja", "ko", "zh"):
+        locale = json.loads((ROOT / "novelforge_runtime" / "web" / "locales" / (lang + ".json")).read_text(encoding="utf-8"))
+        navigator = locale.get("navigator", {})
+        actual = {
+            "objectActions": navigator.get("objectActions"),
+            "open": navigator.get("context", {}).get("open"),
+            "stale": navigator.get("context", {}).get("stale"),
+            "moveStale": navigator.get("move", {}).get("stale"),
+        }
+        assert all(str(value or "").strip() for value in actual.values()), f"{lang}.json must define all Navigator context-menu labels"
+        if lang != "en":
+            assert all(actual[key] != expected[key] for key in expected), f"{lang}.json must translate, not copy, Navigator context-menu labels"
