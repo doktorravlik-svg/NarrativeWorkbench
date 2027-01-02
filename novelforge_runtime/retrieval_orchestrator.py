@@ -50,26 +50,48 @@ def _approved_vector_documents(adapter, branch_uid: str, pov_char, participants)
     """Canonical sources currently authorized for vector retrieval.
 
     Authorization is evaluated now (ACL + current source policy) and is never
-    delegated to the vector index. The returned dicts carry transient text
-    used to build embeddings and to serve materialization only inside the
-    caller's read; the index stores hashes and vectors, not text.
+    delegated to the vector index. Ledger rows are loaded in bounded batches;
+    writing sources retain the Adapter's canonical-source validator. The
+    returned dicts carry transient text only; the sidecar stores hashes/vectors.
     """
-    docs: list[dict[str, Any]] = []
     try:
         canonical = adapter._canonical_fts_rows(branch_uid)
     except Exception:
-        return docs
+        return []
+
+    ledger_uids = sorted({
+        str(row.get("source_uid")) for row in canonical or []
+        if row.get("source_kind") == "ledger" and row.get("source_uid")
+    })
+    ledger_by_uid: dict[str, dict[str, Any]] = {}
+    ledger_query_failed = False
+    for offset in range(0, len(ledger_uids), 400):
+        batch = ledger_uids[offset:offset + 400]
+        placeholders = ",".join("?" for _ in batch)
+        try:
+            rows = adapter.db.query(
+                "SELECT * FROM ledger WHERE branch_uid=? AND record_uid IN (" +
+                placeholders + ")",
+                (branch_uid, *batch))
+        except Exception:
+            ledger_query_failed = True
+            break
+        for row in rows:
+            item = dict(row)
+            ledger_by_uid[str(item.get("record_uid") or "")] = item
+
+    docs: list[dict[str, Any]] = []
     for row in canonical or []:
         kind = row.get("source_kind")
         uid = row.get("source_uid")
         if not kind or not uid:
             continue
         if kind == "ledger":
-            recs = adapter.db.query(
-                "SELECT * FROM ledger WHERE branch_uid=? AND record_uid=?", (branch_uid, uid))
-            if len(recs) != 1:
+            if ledger_query_failed:
                 continue
-            rec = dict(recs[0])
+            rec = ledger_by_uid.get(str(uid))
+            if rec is None:
+                continue
             layer = retrieval_layer_for("ledger", rec.get("rec_type"), rec.get("epistemic_role"))
             # L3 Canon is deterministic structural context; only L4 knowledge
             # enters the vector channel.
