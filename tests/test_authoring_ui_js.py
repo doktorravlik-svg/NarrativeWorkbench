@@ -455,7 +455,7 @@ assert 'data-node-target="' in scripts[5] and "hierarchy-node" in scripts[5], "H
 assert 'uidCharacters' in scripts[12] and 'uidCharacters' in scripts[16] and 'id="uidCharacters"' in html and 'id="uidLocations"' in html and 'id="uidEvents"' in html, "Continuity UID fields must offer name-based datalist pickers fed by the continuity index"
 assert "#editor + .an-container .an-editable{\n  flex:1 1 auto" in css and "#prompt,#agentPrompt{min-height:96px" in css, "Editor must fill free height and prompt textareas must stay resizable with a minimum height"
 assert "quiet" in html and ".icon-btn.quiet{opacity:.65}" in css, "Secondary refresh buttons must render quietly"
-assert "app.databaseStatus" in scripts[18] and '"databaseStatus"' in (ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8"), "Footer workspace status must report storage only, not duplicated inference state"
+assert all(key in scripts[18] for key in ("app.databaseReady", "app.databaseUnavailable", "app.databaseUnknown")) and all(('"'+key+'"') in (ROOT / "novelforge_runtime" / "web" / "locales" / "en.json").read_text(encoding="utf-8") for key in ("databaseReady", "databaseUnavailable", "databaseUnknown")), "Footer workspace status must expose localized SQLite ready/unavailable/unknown states only"
 # 2026-12-09 layout proportion follow-up: popover diagnostics, full-height
 # editor chain, proportional clamp() panes, sticky/large pane toggles.
 assert ".diagnostics-popover{" in css and "position:absolute" in css and "width:min(520px" in css and "max-height:60vh" in css and ".diagnostics-popover .diagnostics-output{" in css, "Open Runtime diagnostics must render as an anchored popover inside max-height, not grow the header"
