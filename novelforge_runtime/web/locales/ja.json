@@ -474,7 +474,8 @@
         "dormantHeader": "休眠エンティティ — 直近{count}シーンで参照なし:",
         "dormantNone": "確認したシーン範囲に休眠エンティティはありません。",
         "dormantItem": "· {name} — 最終登場: {scene}（{count}シーン前）",
-        "dormantUnavailable": "シーン順リストがないため休眠チェックをスキップしました。"
+        "dormantUnavailable": "シーン順リストがないため休眠チェックをスキップしました。",
+        "running": "Lore を監査しています…"
       },
       "ooc": {
         "title": "世界アシスタント（OOC）",
