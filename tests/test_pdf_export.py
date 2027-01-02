@@ -64,6 +64,14 @@ class PDFExportTests(unittest.TestCase):
             self.assertIn("provenance-summary.md", archive.namelist())
             self.assertIn("Сцена 1", archive.read("provenance-summary.md").decode("utf-8"))
 
+    def test_pdf_filters_xml10_control_characters_before_rendering(self):
+        model = self._model(1)
+        model["title"] += "\\x00\\x01"
+        model["books"][0]["chapters"][0]["scenes"][0]["content"] += "\\x00\\x01\\x0b\\x0c\\x1f"
+        payload, filename, content_type, _meta = render_export(model, "pdf")
+        self.assertTrue(payload.startswith(b"%PDF-"))
+        self.assertEqual(content_type, "application/pdf")
+
     def test_pdf_rejects_characters_not_covered_by_selected_font(self):
         model = self._model(1)
         model["books"][0]["chapters"][0]["scenes"][0]["content"] += " \U0001F9FF"
