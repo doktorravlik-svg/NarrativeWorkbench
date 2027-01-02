@@ -1,8 +1,9 @@
 name: NovelForge UI visual E2E
 
-# UI visual checks are deliberately deferred until the PLAN3 UI phase.
-# Run manually with workflow_dispatch when that phase is reached.
+# UI visual checks run on the active implementation branch and remain manually runnable.
 on:
+  push:
+    branches: [work/novelforge-output-contract-e1-e8]
   workflow_dispatch:
 
 # A PR push already emits pull_request:synchronize. Avoid duplicate push + PR
