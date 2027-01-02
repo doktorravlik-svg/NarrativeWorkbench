@@ -416,7 +416,8 @@
       "menuMessage": "Choose the new parent and position for “{title}”.",
       "parent": "Parent",
       "positionLabel": "Position",
-      "position": "Position {position}"
+      "position": "Position {position}",
+      "stale": "The branch or item changed. Reopen the Move dialog."
     },
     "nodeName": "Name",
     "branchVersion": "version {version}",
@@ -1102,6 +1103,11 @@
       "chapters": "Chapters affected: {count}",
       "unchangedArchived": "Archived items left unchanged: {count}",
       "conflictRefresh": "The manuscript changed after the preview. Refreshing the impact preview; your editor text is untouched."
+    },
+    "objectActions": "Manuscript item actions",
+    "context": {
+      "open": "Open / select",
+      "stale": "The branch or item changed. Reopen the menu."
     }
   },
   "inspector": {
