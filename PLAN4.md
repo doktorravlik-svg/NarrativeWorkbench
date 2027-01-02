@@ -51,7 +51,7 @@ The 2026-12-28 Phase 1 note above is historical and is superseded by the current
 |---|---|---|
 | Structured memory + FTS5 | PARTIAL | Deterministic retrieval with branch/POV/ACL/lifecycle/revision fences |
 | L1-L5 memory map + W5 writing retrieval | PARTIAL | L1 scene state, L2 POV events, L3 INIT/Canon, L4 ACL-filtered knowledge, L5 summaries; supplemental accepted writing retrieval is W5 | Complete provenance/revision map and expanded source-kind tests |
-| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only; final canonical re-read and ACL/POV/revision fence is implemented | Expanded writing-source/lifecycle/placement/concurrency tests, local model/quality acceptance and browser acceptance |
+| Semantic/vector retrieval | PARTIAL | Optional local vector channel is called by generation orchestration; sidecar stores hashes/vectors only; final canonical re-read and ACL/POV/revision fence is implemented | Chapter/freeform accepted-pointer and concurrent second-connection tests, local model/quality acceptance and browser acceptance |
 | Hybrid ranking/fallback | PARTIAL | RRF across morphology/literal/vector; Auto defaults to lexical; vector unavailability degrades explicitly; final materialization rechecks canonical sources | Full repeated same-corpus model-quality/latency/memory benchmark and expanded race tests |
 | Source Map/retrieval inspector | PARTIAL / NOT VERIFIED | Explain inclusion/exclusion without leaking protected content |
 | User controls | PARTIAL | UI persists mode, strict POV, budget and limit; read-only dry-run Source Map and exclusion reasons | Thresholds/weights UI, full locale and browser acceptance |
