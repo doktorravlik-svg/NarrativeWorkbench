@@ -165,9 +165,12 @@ jobs:
         run: PYTHONPATH=. python tests/test_local_test_runner.py
       - name: Test Authoring UI module import contract
         run: PYTHONPATH=. python tests/test_web_module_import_contract.py
-      - name: Test standalone Authoring UI JavaScript syntax
-        if: github.event_name == 'workflow_dispatch' && inputs.run_ui
+      - name: Test standalone Authoring UI JavaScript and registration contracts
         run: PYTHONPATH=. python tests/test_authoring_ui_js.py
+      - name: Test Navigator disclosure preference persistence
+        run: PYTHONPATH=. python -m unittest tests.test_workspace_preferences
+      - name: Test UI locale dictionaries and key parity
+        run: PYTHONPATH=. python tests/test_ui_i18n.py
       - name: Test UI i18n locales and pluralization
         if: github.event_name == 'workflow_dispatch' && inputs.run_ui
         run: PYTHONPATH=. python tests/test_ui_i18n.py
