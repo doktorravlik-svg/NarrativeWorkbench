@@ -358,3 +358,11 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Extended the Playwright regression to replace the button DOM node after activation and then click the replacement; the test still requires the actual dormant-entity report (entity, last-seen scene and distance), not merely a click or running state.
 - [ ] Exact-HEAD Playwright visual E2E and backend/source CI pending. Do not call the fix verified until the new browser run passes.
 - [ ] If the delegated test still fails, capture the active DOM ancestry and feature-registry state at click time before changing the audit algorithm; the current failure evidence does not justify changing continuity provenance or dormant-scene semantics.
+
+
+### Lore Audit follow-up — panel listener detached — 2027-01-02
+
+- [x] Corrected the second root-cause hypothesis using the failed exact-HEAD browser run: the panel-level delegated listener still did not fire after UI composition changes. The report remained at its initial placeholder, proving the action handler was never entered.
+- [x] Moved the audit click delegation to the document capture phase and resolve the current `#navPanelLore` at click time. This survives replacement of either the action button or its containing panel subtree while rejecting unrelated elements with the same selector outside Lore.
+- [x] Retained the Playwright button-node replacement scenario and report-content assertions; no test was weakened and no audit algorithm/data semantics changed.
+- [ ] Rerun visual E2E and backend/source CI on this exact source SHA. UI acceptance remains blocked until the dormant-entity report assertion passes.
