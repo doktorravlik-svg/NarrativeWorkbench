@@ -861,3 +861,13 @@ The 2026-12-30 baseline and its older checkbox lists are not the current source 
 - [ ] User-local Windows BAT / installed-browser / disposable ST operator acceptance remains NOT RUN.
 
 Evidence: PLAN4.md “Final current-code verification — 2027-01-01” records exact code SHA 8929ea611e0bbedab71b7299166908a9df96c728 and CI run #8747 PASS for all three jobs. The current UI branch HEAD b759b10afd7a9f23d5b56a3241c497fba8f3dd12 also passed backend CI run #8989 / 53261886415. These two evidence points must not be conflated: #8747 is the 2027-01-01 full 101-step backend run; #8989 verifies the later exact HEAD with UI source changes.
+
+
+
+## Feature Registry UI lifecycle inventory correction — 2027-01-02
+
+- [x] Current app.js has **37** featureRegistry registrations, correcting the stale “35 registrations” count in the 2026-12-30 Stage 6.1 paragraph.
+- [x] 36 registrations declare requiredElements; selection-menu intentionally has no static mount selector because it binds at document level.
+- [x] Five registered features expose real destroy(): help, scene-hud, writer-block-helper, selection-menu and corkboard. The other 32 do not expose destroy() and therefore remain non-unloadable under the registry's fail-safe policy.
+- [~] Per-feature repeated bind/destroy/bind and orphaned-listener/DOM tests remain open for the five unloadable features. Do not add empty destroy() methods just to increase the count; only modules with a real runtime toggle/unload requirement should become unloadable.
+- This corrects the Stage 6.1 inventory without claiming that the complete UI-3 lifecycle matrix is closed.
