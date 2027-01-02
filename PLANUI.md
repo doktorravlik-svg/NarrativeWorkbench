@@ -349,3 +349,12 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Root cause in the test contract: it treated `button.onclick` as proof of handler binding, which is a DOM0-specific implementation detail. That is not a valid generic check for event listeners. The test now clicks the visible control and verifies the actual populated audit report, which proves the full user-visible action path.
 - [x] Strengthened Lore Feature Registry preflight to require `#runLoreAudit` as well as the output and count targets, so a missing action control blocks activation with a specific preflight error rather than silently binding a partial feature.
 - [ ] Run visual E2E and backend/source CI on the new exact HEAD. Do not mark visual acceptance passed until the rerun is green.
+
+
+### UI visual E2E — delegated Lore audit action — 2027-01-02
+
+- [x] Corrected the earlier triage: replacing the DOM0 assertion with a user click was necessary, but did not fix the failure. CI evidence showed the button remained at its initial placeholder and the browser emitted no JavaScript errors; the API fixtures and ordered six-scene hierarchy were valid.
+- [x] Moved the Lore audit action from a direct handler on `#runLoreAudit` to delegated handling on the stable `#navPanelLore` container. This survives replacement/re-rendering of disclosure content after feature activation.
+- [x] Extended the Playwright regression to replace the button DOM node after activation and then click the replacement; the test still requires the actual dormant-entity report (entity, last-seen scene and distance), not merely a click or running state.
+- [ ] Exact-HEAD Playwright visual E2E and backend/source CI pending. Do not call the fix verified until the new browser run passes.
+- [ ] If the delegated test still fails, capture the active DOM ancestry and feature-registry state at click time before changing the audit algorithm; the current failure evidence does not justify changing continuity provenance or dormant-scene semantics.
