@@ -288,3 +288,15 @@ CI PASS не заменяет локальную проверку в устан�
 - [x] Added a source regression requiring all four keys in all eight dictionaries and requiring non-English values to differ from English.
 - [ ] Exact-HEAD CI for locale JSON parsing, i18n parity and the new source regression is pending. Browser language-switch / screen-reader acceptance remains NOT RUN.
 - Status: IMPLEMENTED / CI PENDING. Do not yet mark localization acceptance DONE.
+
+
+
+## UI-3.2. Feature unloadability inventory — 2027-01-02
+
+- [x] Re-counted actual app.js registrations: **37** featureRegistry entries (the older consolidated plan's “35” is stale).
+- [x] requiredElements are declared for 36 registrations; selection-menu is the single intentional exception because it is a document-level capture listener with no static mount element.
+- [x] Source inventory found real destroy() methods in five registered modules: help, scene-hud, writer-block-helper, selection-menu and corkboard.
+- [x] The remaining 32 registered features do not expose destroy(); Feature Registry therefore treats them as non-unloadable and rejects disable rather than pretending teardown is safe. This is safe behavior, not a reason to add empty destroy() methods.
+- [~] This is a source inventory, not proof that all five destroyable features survive repeated bind/destroy/bind without leaked handlers or orphaned DOM. Corkboard and Selection Menu have explicit cleanup paths; Help / Scene HUD / Writer Block still need targeted lifecycle tests.
+- [ ] Add per-feature lifecycle tests for the five real destroy() implementations and audit whether any no-destroy module has a product requirement for runtime unloading. Only implement additional destroy() where there is a real toggle/unload use case.
+- [ ] Exact-HEAD CI for the current locale/test/document batch is pending; browser visual acceptance remains NOT RUN.
