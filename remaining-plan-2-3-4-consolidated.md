@@ -809,3 +809,27 @@ Verification: `test_standalone_web.py` 78 passed + 11 subtests; `test_novelforge
 3. **Не переписывать историю и не зеленить задним числом:** `Plan.md`, `PLAN2.md`, `PLAN3.md`, `PLAN4.md`, `REPORT_AUDIT_FIXES.md` пополняются датированными блоками; старые SHAs остаются доказательствами только для себя.
 4. **Не ломать контуры языков и provenance:** `ui_lang` ≠ `prompt_lang` (`en`), `output_lang` — английская директива прозы; `prompt_lang` не тянуть за UI; теги/ключи/`[TRACKER_UPDATE]` не переводить; LLM проза идёт в Candidate → review/accept, даты append-only таблиц не удаляются/не апдейтятся; Canon только Proposal → approve → apply; `pinned_facts` не расширяет ACL; `fold_diacritics` — только сравнение, не индекс/отображение.
 
+
+
+
+## UI implementation reconciliation — 2027-01-02 (supersedes stale UI status in the 2026-12-30 snapshot)
+
+**Exact branch HEAD:** b759b10afd7a9f23d5b56a3241c497fba8f3dd12. **Backend CI:** run 53261886415 PASS — adapter-tests, Windows cross-process storage, and pinned SillyTavern 1.20.1 native plugin-loader smoke. This is not the separate Playwright UI visual workflow.
+
+The following UI items in this consolidated backlog have since been implemented and must not be started again as new work:
+
+- [x] SQLite/Adapter footer readiness display and independent health/provider request sequencing (UI-1); source regression included in the passing exact-HEAD backend suite. Browser appearance still requires operator acceptance.
+- [x] Compact Inspector structure: four semantic groups (Scene / Materials / Checks / More), preserved Scene/Agents/Candidates/Checks/Generate controllers, reciprocal tab/panel ARIA references, keyboard group navigation.
+- [x] Bounded internal scrolling and sticky navigation for long side-panel content; Quick Idea Inbox and Export/Import are collapsed-by-default disclosures with existing control IDs preserved. UI-2 is still PARTIAL because complete Navigator compaction and full visual/mobile/keyboard acceptance are open.
+- [x] UI-3 source contracts for Palette/Navigator/Inspector/Lore/Entity Popover/Corkboard selection flows; app.js feature registration graph checks; requiredElements source checks; generic Feature Registry safe disable/re-enable and teardown failure reporting. Full per-feature listener/destroy/rebind and complete async UI-state matrix remain PARTIAL.
+- [x] UI-6.2 shared Navigator Move-to API; UI-6.3 Corkboard Open/Move-to context menu; UI-6.4 Candidate/Lore/Quick Idea action/precondition audit; UI-6.5 Book/Chapter/Scene Navigator context menu. Existing mutation workflows, confirmations, audit reasons and stale-context checks are reused; no duplicate mutation API was added.
+- [x] Backend/source regression lane for the above implementation passed on the exact HEAD listed above.
+
+Still open (do not mark complete):
+
+- [ ] Separate Playwright ui-visual-e2e.yml run on the exact HEAD, including desktop/narrow/mobile, keyboard-only, focus-visible, high-contrast and menu viewport checks.
+- [ ] Explicit RU/UK/EN locale-key and actual-translation verification for Navigator context-menu labels; English fallback is not proof of translation.
+- [ ] Local Windows installed-browser and user-installed SillyTavern acceptance. No live KoboldCPP or native World Info browser-extension/provider-wire acceptance is implied by backend CI.
+- [ ] UI-3 per-feature listener ownership and destroy/rebind matrix, including repeated activation and asynchronous stale response/error/empty states.
+
+**Status rule:** this dated block is the current UI reconciliation; older [ ] rows and 2026-12-30 snapshot statements are retained as historical evidence and are not current backlog instructions. Detailed execution ledger: PLANUI.md; UI summary: PLAN3.md.
